@@ -352,8 +352,16 @@ svg[role="img"]:not(.no-screen) {
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
 
+/* Wind turbine blades in the energy island picture. */
+.rotor {
+  animation: rotor 10s linear infinite;
+}
+@keyframes rotor {
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .flow-line, .pop, .live-dot, .drawer[open] { animation: none; }
+  .rotor, .flow-line, .pop, .live-dot, .drawer[open] { animation: none; }
 }
 
 /* ---------- Print: back to plain light colours for reports and certificates ---------- */

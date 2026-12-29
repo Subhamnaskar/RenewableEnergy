@@ -1,8 +1,8 @@
-import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import LevelPicker from '../components/LevelPicker'
+import EnergyIsland from '../components/EnergyIsland'
 import { Brand } from '../components/Sidebar'
-import StoryScene from '../components/StoryScene'
 import { COURSE } from '../data/course'
 import type { Level } from '../data/types'
 import { useAccount, type AccountUser } from '../lib/account'
@@ -10,10 +10,6 @@ import { errorText } from '../lib/api'
 import { loadCapstone } from '../lib/capstone'
 import { useProgress } from '../lib/progress'
 import { useSettings } from '../lib/settings'
-
-// Only computers show the 3D island, so phones never download the 3D engine here.
-const EnergyIsland = lazy(() => import('../three/EnergyIsland'))
-const picture = <div className="overflow-hidden rounded-2xl"><StoryScene id="renewables" playing /></div>
 
 type Mode = 'join' | 'student' | 'teacher' | 'signup' | 'reset'
 
@@ -49,6 +45,7 @@ export default function Login() {
   const [mode, setMode] = useState<Mode>('student')
   const [level, setLevel] = useState<Level | null>(p.level)
   const [carry, setCarry] = useState(false)
+  // Phones don't show the island, so they don't download it.
   const [wide] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -99,7 +96,7 @@ export default function Login() {
       <section className="hidden lg:block">
         <h2 className="text-4xl font-extrabold">{COURSE.title}</h2>
         <p className="mt-3 max-w-md text-lg text-muted">Spin a wind turbine, build a solar oven and plan your own green project.</p>
-        <div className="mt-8">{wide && <Suspense fallback={picture}><EnergyIsland fallback={picture} /></Suspense>}</div>
+        <div className="mt-8">{wide && <EnergyIsland />}</div>
       </section>
       <main className="mx-auto w-full max-w-lg space-y-4">
       <Brand wide />
@@ -153,7 +150,6 @@ export default function Login() {
         {(mode === 'signup' || mode === 'reset') && <button className="hover:underline" onClick={() => go('teacher')}>← Back to teacher sign in</button>}
       </div>
       {student && <p className="text-sm text-muted">No class code? Ask your teacher for one. You need it to use this website.</p>}
-      <p className="text-sm"><Link to="/admin/login" className="text-muted hover:underline">Admin sign in</Link></p>
       </main>
     </div>
   )

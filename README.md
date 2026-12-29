@@ -56,7 +56,7 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 ## Status
 
 - All 8 modules are interactive, with Junior / Middle / Senior versions, and Modules 1–7 have quiz banks (5 random questions per attempt, 70% to pass unless an admin changes it).
-- 3D lessons (React Three Fiber, models built in code except 3.7, which loads `public/models/wind-power-plant.glb`): 2.3 rooftop solar house, 3.1 wind turbine, 3.2 wind types, 3.3 anemometer, 3.4 site-choice landscape, 3.7 turbine to substation (bonus), 4.1 hydro dam with pumped storage, 5.3 net metering over a day, 5.4 village microgrid, 7.3 exploded solar panel. The sign-in page shows a rotating 3D island on computers.
+- 3D lessons (React Three Fiber, models built in code except 3.7, which loads `public/models/wind-power-plant.glb`): 2.3 rooftop solar house, 3.1 wind turbine, 3.2 wind types, 3.3 anemometer, 3.4 site-choice landscape, 3.7 turbine to substation (bonus), 4.1 hydro dam with pumped storage, 5.3 net metering over a day, 5.4 village microgrid, 7.3 exploded solar panel. The sign-in page shows an island picture with turning turbine blades on computers (`src/components/EnergyIsland.tsx`).
 - Assessment: final exam (40 questions across all modules), weighted score (quizzes 30%, activities 20%, capstone 30%, final 20%), printable certificate at 70%.
 - Module 8 capstone: guided proposal, data sheet, calculator pack, printable report, peer checklist and rubric. Class students hand it in and their teacher marks it.
 - Glossary of 76 terms on the Renewable Energy page.
