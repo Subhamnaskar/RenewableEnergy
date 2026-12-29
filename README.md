@@ -78,7 +78,7 @@ A chat on lesson pages that answers questions about the lesson in words that sui
 - Module 8 capstone: guided proposal, data sheet, calculator pack, printable report, peer checklist and rubric. Class students hand it in and their teacher marks it.
 - Glossary of 76 terms on the Renewable Energy page.
 - Lessons load on demand; devices without WebGL get 2D fallbacks for the rooftop lesson and a message elsewhere.
-- Lesson 2.5 uses real photos of its seven places from Wikimedia Commons. Six are CC BY-SA, so their credits (`PHOTO_CREDITS` in `src/interactives/PlaceArt.tsx`, shown under the game) must stay, and the cropped photos in `public/ui/place-*.webp` keep the same licence.
+- Lesson 2.5 uses real photos of its seven places from Wikimedia Commons. Six are CC BY-SA, so their credits (`src/data/photoCredits.ts`, shown at the bottom of Settings) must stay, and the cropped photos in `public/ui/place-*.webp` keep the same licence.
 - Every module is unlocked for teachers.
 - Lessons marked `bonus: true` in `course.ts` don't count towards unlocking, progress or the final score.
 - Lessons 1.4 and 2.1 are animated stories read aloud by the browser's own voice (`src/components/StoryScene.tsx`, pictures in `public/ui/story`). To use a real video instead, set `videoUrl` on the lesson in `course.ts`.

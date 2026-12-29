@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
 import { shuffle } from '../data/quizzes'
-import PlaceArt, { PHOTO_CREDITS, type PlaceId } from './PlaceArt'
+import PlaceArt, { type PlaceId } from './PlaceArt'
 
 /** Rounded average daily sunshine energy (kWh per m² per day), for teaching comparisons only. */
 const PLACES: { id: PlaceId; name: string; emoji: string; sun: number; clue: string }[] = [
@@ -56,7 +56,6 @@ export default function SolarMapGame({ level }: InteractiveProps) {
           <button className="btn-ghost mt-3" onClick={() => { setRound(round + 1); setI(0); setScore(0) }}>Play again</button>
         </div>
         <SunTable />
-        <Credits />
       </div>
     )
   }
@@ -103,23 +102,7 @@ export default function SolarMapGame({ level }: InteractiveProps) {
           <button className="btn-primary" onClick={next}>Next →</button>
         </div>
       )}
-      <Credits />
     </div>
-  )
-}
-
-function Credits() {
-  return (
-    <details className="text-xs text-muted">
-      <summary className="cursor-pointer">Photo credits</summary>
-      <ul className="mt-2 space-y-1">
-        {PHOTO_CREDITS.map((c) => (
-          <li key={c.place}>
-            {c.place}: <a className="underline" href={c.url} target="_blank" rel="noreferrer">photo by {c.by}</a>, <a className="underline" href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a>, cropped, with moving effects drawn on top
-          </li>
-        ))}
-      </ul>
-    </details>
   )
 }
 

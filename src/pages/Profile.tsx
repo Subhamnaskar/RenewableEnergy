@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import LevelPicker from '../components/LevelPicker'
+import { PHOTO_CREDITS } from '../data/photoCredits'
 import { useAccount } from '../lib/account'
 import { api, errorText } from '../lib/api'
 import { useProgress } from '../lib/progress'
@@ -37,6 +38,18 @@ export default function Profile() {
           <button className="btn-ghost mt-4" onClick={() => confirm('Clear the lessons and quizzes you tried on this device?') && p.reset()}>Clear my preview progress</button>
         </div>
       )}
+
+      <details className="px-1 text-xs text-muted">
+        <summary className="cursor-pointer">Photo credits</summary>
+        <p className="mt-2">Photos in lesson 2.5, from Wikimedia Commons. We cropped them and added moving effects.</p>
+        <ul className="mt-1 space-y-1">
+          {PHOTO_CREDITS.map((c) => (
+            <li key={c.place}>
+              {c.place}: <a className="underline" href={c.url} target="_blank" rel="noreferrer">{c.by}</a>, <a className="underline" href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
     </div>
   )
 }
