@@ -90,9 +90,13 @@ export default function AskHelper({ lesson, level }: { lesson: Lesson; level: Le
 
   if (!open)
     return (
-      <button ref={opener} onClick={() => setOpen(true)} className="fixed right-4 bottom-20 z-20 flex items-center gap-2 rounded-full border-[1.5px] border-cyan bg-[#04245c] py-1.5 pr-4 pl-1.5 font-bold shadow-[0_0_18px_-2px_#0a9cff] hover:brightness-125 lg:bottom-6 print:hidden">
-        <img src="/ui/robot.webp" alt="" className="h-10 w-10 rounded-full" /> Ask Eco
-      </button>
+      <>
+        {/* Room to scroll the lesson's last button clear of this one. */}
+        <div className="h-20 print:hidden" aria-hidden />
+        <button ref={opener} onClick={() => setOpen(true)} className="fixed right-4 bottom-20 z-20 flex items-center gap-2 rounded-full border-[1.5px] border-cyan bg-[#04245c] py-1.5 pr-4 pl-1.5 font-bold shadow-[0_0_18px_-2px_#0a9cff] hover:brightness-125 lg:bottom-6 print:hidden">
+          <img src="/ui/robot.webp" alt="" className="h-10 w-10 rounded-full" /> Ask Eco
+        </button>
+      </>
     )
 
   return (
