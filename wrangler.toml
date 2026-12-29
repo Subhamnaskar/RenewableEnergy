@@ -8,3 +8,7 @@ compatibility_date = "2026-12-01"
 binding = "DB"
 database_name = "renewable-energy"
 database_id = "15322370-46b5-4dbc-bc89-e128fb6f6918"
+
+# Cloudflare Workers AI, used by the study helper. It always runs on Cloudflare, also when you test on this PC.
+[ai]
+binding = "AI"

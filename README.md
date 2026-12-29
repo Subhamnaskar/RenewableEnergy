@@ -40,6 +40,16 @@ npx wrangler pages deploy dist --project-name renewable-energy --branch main
 
 Never change `PEPPER` once people have accounts: every password and PIN would stop working.
 
+## AI study helper ("Ask Eco")
+
+A chat on lesson pages that answers questions about the lesson in words that suit the student's level. It is **off** until the admin turns it on in Control Panel → Website; the admin can try it any time.
+
+- It uses Cloudflare Workers AI through the `AI` binding in `wrangler.toml`; there is no key to store. It needs migration `0003_ai_helper.sql`. On your PC it also uses your real Cloudflare account and its daily free amount.
+- Limits: 20 questions a person and 250 for the whole website each day (UTC), to stay near the free daily amount. Change `AI_PER_PERSON` and `AI_PER_DAY` in `functions/api/[[path]].ts`.
+- The app does not save questions or answers, only how many were asked. The question, recent chat, lesson and level go to Cloudflare; the student's account name is not added. Phone numbers and emails are masked where they can be spotted, but a child can still type personal details.
+- A second AI model checks each exchange, and if that check fails no answer is shown. Messages that look like a child in danger get a fixed reply with Childline 1098 and 112. **Nobody is alerted**: teachers don't see these messages.
+- It can be wrong. Rules and wording are in `functions/_helper.ts`.
+
 ## Where things live
 
 | Path | What it holds |
@@ -56,6 +66,7 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 | `src/pages/Teacher.tsx`, `TeacherClass.tsx` | Teacher's classes, marking and forum |
 | `src/pages/AdminLogin.tsx`, `Admin.tsx`, `src/lib/settings.tsx` | Admin sign-in, control panel, and the website settings it changes |
 | `functions/api/` | The accounts server |
+| `functions/_helper.ts`, `src/components/AskHelper.tsx` | AI study helper: its rules and safety checks, and the chat window |
 | `migrations/` | Database tables |
 
 ## Status
@@ -76,3 +87,4 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 - Kid-level text for Modules 3–8 was written from the course document and needs review by the course author. A teacher should also check the quiz questions and the NCERT match.
 - India figures (energy mix, PM Surya Ghar subsidy, costs, tariffs) are rounded teaching numbers; check them against CEA, MNRE and the PM Surya Ghar portal.
 - Accounts hold children's nicknames, progress, projects and forum posts. Check your school's rules on consent and privacy first.
+- Before turning on the AI helper, get the school's and parents' agreement, and have a teacher try it on several lessons.

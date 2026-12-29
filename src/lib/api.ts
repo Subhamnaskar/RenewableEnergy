@@ -5,7 +5,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, keepalive = false): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, keepalive = false, wait = 12_000): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api/${path}`, {
@@ -13,7 +13,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
       keepalive,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: keepalive ? undefined : AbortSignal.timeout(12_000),
+      signal: keepalive ? undefined : AbortSignal.timeout(wait),
     })
   } catch {
     throw new ApiError(0, 'No connection. Check the internet and try again.')

@@ -11,6 +11,8 @@ export interface Settings {
   studentJoin: boolean
   forum: boolean
   finalExam: boolean
+  /** The AI study helper on lesson pages. Off until the admin turns it on. */
+  ai: boolean
   /** Percent needed in quizzes and for the certificate. */
   passMark: number
   /** Modules that don't follow the normal order. */
@@ -19,7 +21,7 @@ export interface Settings {
   hiddenLessons: string[]
 }
 export const DEFAULTS: Settings = {
-  closed: false, closedMessage: '', announcement: '', audience: 'all', teacherSignup: true, studentJoin: true, forum: true, finalExam: true, passMark: 70, modules: {}, hiddenLessons: [],
+  closed: false, closedMessage: '', announcement: '', audience: 'all', teacherSignup: true, studentJoin: true, forum: true, finalExam: true, ai: false, passMark: 70, modules: {}, hiddenLessons: [],
 }
 
 /** The last settings seen, so the app follows them offline too. */

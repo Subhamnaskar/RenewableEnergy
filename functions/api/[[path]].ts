@@ -2,8 +2,12 @@
  * Accounts API: sign-in, saved progress, classes, project grading and the class forum.
  * Runs as a Cloudflare Pages Function with a D1 database (see migrations/).
  */
+import { ask, isLesson, redact, type Message } from '../_helper'
+
 interface Env {
   DB: D1Database
+  /** Cloudflare Workers AI, for the study helper. */
+  AI?: Ai
   /** Secret mixed into every password and PIN hash, so a leaked database alone can't be cracked. */
   PEPPER?: string
   /** People need this code to open a teacher account. */
@@ -45,6 +49,9 @@ const RUBRIC = ['accuracy', 'calcs', 'feasibility', 'clarity']
 const MAX_STUDENTS = 100
 const MAX_CLASSES = 30
 const MAX_POSTS_PER_STUDENT = 20
+/** AI helper questions a day. The website limit keeps it inside Cloudflare's free daily amount (10,000 neurons). */
+const AI_PER_PERSON = 20
+const AI_PER_DAY = 250
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -209,6 +216,8 @@ interface Settings {
   studentJoin: boolean
   forum: boolean
   finalExam: boolean
+  /** The AI study helper. Off until the admin turns it on. */
+  ai: boolean
   /** Percent needed in quizzes and for the certificate. */
   passMark: number
   /** Modules that don't follow the normal order. */
@@ -217,12 +226,12 @@ interface Settings {
   hiddenLessons: string[]
 }
 const DEFAULTS: Settings = {
-  closed: false, closedMessage: '', announcement: '', audience: 'all', teacherSignup: true, studentJoin: true, forum: true, finalExam: true, passMark: 70, modules: {}, hiddenLessons: [],
+  closed: false, closedMessage: '', announcement: '', audience: 'all', teacherSignup: true, studentJoin: true, forum: true, finalExam: true, ai: false, passMark: 70, modules: {}, hiddenLessons: [],
 }
 
 function cleanSettings(old: Settings, b: Body): Settings {
   const s = { ...old }
-  for (const k of ['closed', 'teacherSignup', 'studentJoin', 'forum', 'finalExam'] as const) if (typeof b[k] === 'boolean') s[k] = b[k] as boolean
+  for (const k of ['closed', 'teacherSignup', 'studentJoin', 'forum', 'finalExam', 'ai'] as const) if (typeof b[k] === 'boolean') s[k] = b[k] as boolean
   if ('announcement' in b) s.announcement = text(b, 'announcement', 300)
   if ('closedMessage' in b) s.closedMessage = text(b, 'closedMessage', 300)
   if ('audience' in b) s.audience = ['all', 'students', 'teachers'].includes(b.audience as string) ? (b.audience as Settings['audience']) : fail(400, 'Choose who sees the announcement.')
@@ -582,6 +591,50 @@ class Api {
     return json({ capstone: capstoneOut(await this.capstoneRow(id)) })
   }
 
+  /* AI study helper */
+
+  /** Count one question if the day's limit isn't reached. */
+  private async countAi(who: string, day: number, limit: number) {
+    const row = await this.db
+      .prepare('INSERT INTO ai_usage (who, day, count) VALUES (?1, ?2, 1) ON CONFLICT(who, day) DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count')
+      .bind(who, day, limit)
+      .first<{ count: number }>()
+    return row?.count ?? null
+  }
+
+  /** Questions are sent to Cloudflare's AI and are never saved here. */
+  async askAi(b: Body) {
+    const u = await this.user()
+    if (u.role === 'student') await this.studentsAllowed()
+    if (u.role !== 'admin' && !(await this.settings()).ai) fail(403, 'The AI helper is switched off right now.')
+    if (!this.env.AI) return fail(503, 'The AI helper is not set up yet.')
+    if (!isLesson(b.lesson)) return fail(400, 'Open a lesson first.')
+    const lesson = b.lesson
+    // A student's level comes from their saved progress, so it can't be faked to get older answers.
+    const saved = u.role === 'student' ? await this.db.prepare('SELECT level FROM progress WHERE user_id = ?').bind(u.id).first<{ level: string }>() : null
+    const level = levelOf(saved?.level ?? b.level) as 'junior' | 'middle' | 'senior'
+
+    const history: Message[] = (Array.isArray(b.messages) ? b.messages : [])
+      .filter((m): m is Message => !!m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && !!m.content.trim())
+      .slice(-5)
+      .map((m) => ({ role: m.role, content: redact(m.content.trim()).slice(0, m.role === 'user' ? 400 : 1200) }))
+    while (history[0]?.role === 'assistant') history.shift()
+    if (history[history.length - 1]?.role !== 'user') return fail(400, 'Type a question first.')
+
+    const day = Math.floor(this.now / DAY)
+    const mine = await this.countAi(`u:${u.id}`, day, AI_PER_PERSON)
+    if (mine === null) return fail(429, `You have asked ${AI_PER_PERSON} questions today. Come back tomorrow!`)
+    if ((await this.countAi('all', day, AI_PER_DAY)) === null) return fail(429, 'The AI helper has answered all its questions for today. Please try again tomorrow.')
+    await this.db.prepare('DELETE FROM ai_usage WHERE day < ?').bind(day - 30).run()
+    try {
+      return json({ ...(await ask(this.env.AI, level, lesson, history)), left: AI_PER_PERSON - mine })
+    } catch (e) {
+      console.error('AI helper', e instanceof Error ? e.message : e)
+      await this.db.prepare('UPDATE ai_usage SET count = count - 1 WHERE who = ? AND day = ?').bind(`u:${u.id}`, day).run()
+      return fail(503, 'The AI helper is busy right now. Please try again in a minute.')
+    }
+  }
+
   /* Class forum */
 
   /** Students use their own class; teachers name one of theirs. */
@@ -906,6 +959,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env, params }) =>
       case 'POST students/:id/pin': return await api.resetPin(n)
       case 'PUT students/:id/grade': return await api.grade(n, body)
       case 'DELETE students/:id': return await api.removeStudent(n)
+      case 'POST ai/ask': return await api.askAi(body)
       case 'GET forum': return await api.forum(new URL(request.url).searchParams.get('class'))
       case 'POST forum': return await api.addPost(body)
       case 'POST forum/:id/replies': return await api.addReply(n, body)

@@ -161,6 +161,7 @@ function Overview() {
     !settings.teacherSignup && "New teachers can't sign up.",
     !settings.forum && 'The forum is closed.',
     !settings.finalExam && 'The final exam is closed.',
+    settings.ai && 'The AI study helper is on for students and teachers.',
     paused > 0 && `${paused} ${paused === 1 ? 'module is' : 'modules are'} paused.`,
     settings.hiddenLessons.length > 0 && `${settings.hiddenLessons.length} ${settings.hiddenLessons.length === 1 ? 'lesson is' : 'lessons are'} hidden.`,
     c.blocked > 0 && `${c.blocked} ${c.blocked === 1 ? 'person is' : 'people are'} blocked.`,
@@ -222,6 +223,7 @@ function Website() {
           <Switch label="New teachers can sign up" hint="They also need the teacher code." on={s.teacherSignup} disabled={busy} onChange={(teacherSignup) => void save({ teacherSignup })} />
           <Switch label="Class forum" hint="When off, everyone can read but students can't post." on={s.forum} disabled={busy} onChange={(forum) => void save({ forum })} />
           <Switch label="Final exam" on={s.finalExam} disabled={busy} onChange={(finalExam) => void save({ finalExam })} />
+          <Switch label="AI study helper" hint="Students and teachers can ask questions on lesson pages. You can always try it, even when it is off." on={s.ai} disabled={busy} onChange={(ai) => (!ai || confirm('Turn on the AI helper for all students and teachers?\n\nWhat they type is sent to Cloudflare\'s AI service. Students are children, so make sure schools and parents have agreed first.')) && void save({ ai })} />
         </section>
 
         <div className="space-y-5">

@@ -2,6 +2,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { lazy, Suspense, type ComponentType } from 'react'
 import { getModule } from '../data/course'
 import { pick, type Lesson, type LessonKind, type Level } from '../data/types'
+import AskHelper from '../components/AskHelper'
 import { useProgress } from '../lib/progress'
 import EnergyStory from '../interactives/EnergyStory'
 import SortingGame from '../interactives/SortingGame'
@@ -172,6 +173,7 @@ export default function LessonPage() {
           {next ? ' →' : ''}
         </button>
       </div>
+      <AskHelper key={`${lesson.id}-${level}`} lesson={lesson} level={level} />
     </div>
   )
 }
