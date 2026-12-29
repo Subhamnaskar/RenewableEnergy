@@ -1,19 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAccount } from '../lib/account'
+import { ArtColours } from './Art'
 import Icon, { type IconName } from './Icon'
 import Sidebar, { Brand } from './Sidebar'
 
 const TABS: Record<'student' | 'teacher', { to: string; icon: IconName; label: string }[]> = {
   student: [
-    { to: '/', icon: 'home', label: 'Dashboard' },
-    { to: '/course', icon: 'path', label: 'My course' },
-    { to: '/certificate', icon: 'award', label: 'Scores' },
+    { to: '/renewable-energy', icon: 'home', label: 'Home' },
+    { to: '/course', icon: 'path', label: 'Modules' },
+    { to: '/certificate', icon: 'award', label: 'Progress' },
   ],
   teacher: [
     { to: '/teacher', icon: 'users', label: 'My classes' },
-    { to: '/course', icon: 'path', label: 'Course' },
-    { to: '/glossary', icon: 'words', label: 'Glossary' },
+    { to: '/course', icon: 'path', label: 'Modules' },
+    { to: '/renewable-energy', icon: 'words', label: 'Glossary' },
   ],
 }
 
@@ -41,15 +42,17 @@ export default function Layout() {
 
   const tab = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold'
   return (
-    <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] print:block">
+    <div className="lg:grid lg:grid-cols-[12.6rem_minmax(0,1fr)] print:block">
+      <ArtColours />
+      <div className="planet print:hidden" aria-hidden />
       <a href="#content" className="btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-2.5">Skip to the page</a>
 
-      <aside className="sticky top-0 hidden h-dvh border-r border-black/10 bg-white lg:block print:hidden">
+      <aside className="side-scroll sticky top-0 hidden h-dvh overflow-y-auto pl-1.5 lg:block print:hidden">
         <Sidebar />
       </aside>
 
       <header className="flex items-center px-4 pt-4 lg:hidden print:hidden">
-        <Link to="/" aria-label="Young Energy Explorers, go to the start page"><Brand /></Link>
+        <Link to="/" aria-label="NuronixAi, go to the start page"><Brand wide /></Link>
       </header>
 
       <main id="content" tabIndex={-1} className="min-w-0 pb-24 outline-none lg:min-h-dvh lg:pb-8 print:pb-0">
@@ -58,7 +61,7 @@ export default function Layout() {
 
       <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         {TABS[user.role].map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `${tab} ${isActive || (t.to === '/course' && pathname.startsWith('/module')) ? 'text-leaf-500' : 'text-muted'}`}>
+          <NavLink key={t.to} to={t.to} className={({ isActive }) => `${tab} ${isActive || (t.to === '/course' && pathname.startsWith('/module')) ? 'text-cyan' : 'text-muted'}`}>
             <Icon name={t.icon} className="h-6 w-6" />
             {t.label}
           </NavLink>
@@ -70,7 +73,7 @@ export default function Layout() {
       </nav>
 
       <dialog ref={menu} aria-label="Menu" className="drawer lg:hidden" onClick={(e) => (e.target === e.currentTarget || (e.target as HTMLElement).closest('a')) && closeMenu()}>
-        <div className="relative h-full">
+        <div className="side-scroll relative h-full overflow-y-auto">
           <button className="absolute top-5 right-3 z-10 grid h-11 w-11 place-items-center rounded-xl hover:bg-black/10" aria-label="Close menu" onClick={closeMenu}>
             <Icon name="close" />
           </button>

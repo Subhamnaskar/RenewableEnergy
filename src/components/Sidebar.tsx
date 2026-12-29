@@ -1,141 +1,88 @@
-import { useState, type ReactNode } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { MODULES } from '../data/course'
-import { hasQuiz, PASS_MARK } from '../data/quizzes'
-import { LEVELS } from '../data/types'
 import { useAccount } from '../lib/account'
-import { errorText } from '../lib/api'
 import { useProgress } from '../lib/progress'
-import Icon, { type IconName } from './Icon'
+import Art, { type ArtName } from './Art'
+import Icon from './Icon'
 
-export function Brand() {
+/** Logo and name. `wide` puts them side by side for the phone header. */
+export function Brand({ wide = false }: { wide?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <img src="/sun.svg" alt="" className="h-9 w-9" />
-      <span className="font-display text-lg leading-tight font-extrabold">Young Energy <span className="block text-leaf-500">Explorers</span></span>
+    <span className={`flex items-center ${wide ? 'gap-2.5' : 'flex-col'}`}>
+      <img src="/ui/logo.webp" alt="" className={`mix-blend-lighten ${wide ? 'h-11' : 'h-[3.9rem]'}`} />
+      <span className={wide ? '' : 'text-center'}>
+        <span className="block text-[1.35rem] leading-tight font-bold">NuronixAi</span>
+        <span className="block text-[0.65rem] text-ink/90">Learn • Build • Innovate</span>
+      </span>
     </span>
   )
 }
 
-const row = (active: boolean) =>
-  `flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold transition-colors ${active ? 'bg-leaf-100 text-leaf-900' : 'text-ink/80 hover:bg-black/5 hover:text-ink'}`
-
-function Item({ to, icon, end, children }: { to: string; icon: IconName; end?: boolean; children: ReactNode }) {
+function Item({ to, art, on, children }: { to: string; art: ArtName; on: boolean; children: ReactNode }) {
   return (
-    <NavLink to={to} end={end} className={({ isActive }) => row(isActive)}>
-      <Icon name={icon} />
+    <Link to={to} aria-current={on ? 'page' : undefined} className={`nav-row ${on ? 'nav-on' : ''}`}>
+      <Art name={art} />
       {children}
-    </NavLink>
+    </Link>
   )
 }
-const Heading = ({ children }: { children: ReactNode }) => <h2 className="px-3 pt-5 pb-1 text-xs font-bold tracking-wide text-muted">{children}</h2>
 
 /** Main navigation. Shown beside the page on computers and inside the menu on phones. */
 export default function Sidebar() {
-  const { user, leave } = useAccount()
+  const { user } = useAccount()
   const p = useProgress()
-  const navigate = useNavigate()
   const { pathname } = useLocation()
-  const here = Number(pathname.match(/^\/module\/(\d+)/)?.[1]) || null
-  // The module you are in opens by itself; others open when you ask.
-  const [toggled, setToggled] = useState<{ id: number; open: boolean; at: number | null } | null>(null)
-  const manual = toggled?.at === here ? toggled : null
-  const isOpen = (id: number) => (manual?.id === id ? manual.open : id === here)
   const teacher = user?.role === 'teacher'
-  const level = LEVELS.find((l) => l.id === p.level)
+  const at = (...paths: string[]) => paths.some((x) => pathname === x || pathname.startsWith(x + '/'))
+
+  const next = p.nextStep()
+  const energy = MODULES.reduce((sum, m) => sum + p.moduleProgress(m), 0) / MODULES.length
+  const nextUrl = next.kind === 'lesson' ? `/module/${next.module.id}/lesson/${next.lesson.id}` : next.kind === 'quiz' ? `/module/${next.module.id}/quiz` : '/certificate'
+  const level = next.kind === 'finished' ? MODULES.length : next.module.id
 
   return (
-    <div className="flex h-full flex-col">
-      <Link to="/" className="mx-3 mt-4 mb-2 rounded-xl p-2" aria-label="Young Energy Explorers, go to the start page"><Brand /></Link>
+    <div className="side-frame">
+      <Link to="/" className="mx-auto block w-fit rounded-xl" aria-label="NuronixAi, go to the start page"><Brand /></Link>
+      <div className="mx-3 mt-5 mb-3 border-t border-[#0d3a78]" />
 
-      <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Main">
         {teacher ? (
-          <>
-            <Heading>Teaching</Heading>
-            <Item to="/teacher" icon="users">My classes</Item>
-          </>
+          <Item to="/teacher" art="users" on={at('/teacher')}>My Classes</Item>
         ) : (
-          <Item to="/" end icon="home">Dashboard</Item>
+          <>
+            <Item to="/dashboard" art="home" on={at('/dashboard')}>Dashboard</Item>
+            <Link to={nextUrl} className="nav-row" title="How much of the course you have finished. Opens your next step.">
+              <Art name="bolt" />
+              <span className="whitespace-nowrap">Your Energy</span>
+              <span className="-ml-2 rounded-full border-[1.5px] border-[#1fd05f] bg-[#04301f] px-2 py-0.5 text-[0.7rem] font-bold text-[#7dffa0]">{Math.round(energy * 100)}%</span>
+            </Link>
+          </>
         )}
-
-        <Heading>{teacher ? 'Course preview' : 'Learn'}</Heading>
-        <Item to="/course" icon="path">{teacher ? 'All modules' : 'My course'}</Item>
-        <ul className="mt-1 space-y-0.5">
-          {MODULES.map((m) => {
-            const unlocked = p.isModuleUnlocked(m)
-            const done = p.isModuleComplete(m)
-            const open = unlocked && isOpen(m.id)
-            if (!unlocked)
-              return (
-                <li key={m.id} className="flex min-h-10 items-center gap-3 px-3 py-1.5 text-sm leading-snug text-muted" title={`Finish module ${m.id - 1} to unlock`}>
-                  <span className="w-5 text-center" aria-hidden>{m.id}</span>
-                  <span className="flex-1">{m.title}</span>
-                  <Icon name="lock" className="h-4 w-4" />
-                  <span className="sr-only">Locked. Finish module {m.id - 1} first.</span>
-                </li>
-              )
-            return (
-              <li key={m.id}>
-                <div className={`flex items-center rounded-xl ${here === m.id ? 'bg-black/5' : 'hover:bg-black/5'}`}>
-                  <Link to={`/module/${m.id}`} aria-current={pathname === `/module/${m.id}` ? 'page' : undefined} className="flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-xl py-1.5 pl-3 text-sm leading-snug font-semibold">
-                    <span className="w-5 text-center" aria-hidden>{m.emoji}</span>
-                    <span className="flex-1">{m.title}</span>
-                    {done && <><Icon name="check" className="h-4 w-4 text-leaf-500" /><span className="sr-only">Complete</span></>}
-                  </Link>
-                  <button className="grid h-10 w-9 place-items-center rounded-xl text-muted hover:text-ink" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} lessons in ${m.title}`} onClick={() => setToggled({ id: m.id, open: !open, at: here })}>
-                    <Icon name="down" className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-                  </button>
-                </div>
-                {open && (
-                  <ul className="my-1 ml-5 border-l border-black/10 pl-2">
-                    {p.lessonsFor(m).map((l) => (
-                      <SubItem key={l.id} to={`/module/${m.id}/lesson/${l.id}`} done={p.isLessonDone(l.id)}>{l.title}</SubItem>
-                    ))}
-                    {hasQuiz(m.id) && <SubItem to={`/module/${m.id}/quiz`} done={(p.quizBest[m.id] ?? 0) >= PASS_MARK}>Quiz</SubItem>}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-
-        <Heading>{teacher ? 'More' : 'Finish line'}</Heading>
-        <Item to="/final-exam" icon="exam">Final exam</Item>
-        {!teacher && <Item to="/certificate" icon="award">Scores and certificate</Item>}
-        <Item to="/glossary" icon="words">Glossary</Item>
+        <Item to="/course" art="grid" on={at('/course', '/module', '/final-exam')}>Modules</Item>
+        <Item to="/renewable-energy" art="leaves" on={at('/renewable-energy')}><span className="font-semibold whitespace-nowrap">Renewable Energy</span></Item>
+        <Item to="/certificate" art="bars" on={at('/certificate')}>Progress</Item>
+        <Item to="/profile" art="gear" on={at('/profile')}>Settings</Item>
       </nav>
 
-      <div className="border-t border-black/10 p-3">
-        <NavLink to="/profile" className={({ isActive }) => `${row(isActive)} py-2`}>
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-black/10 text-lg" aria-hidden>{teacher ? '🧑‍🏫' : level?.emoji}</span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate font-bold">{user?.name}</span>
-            <span className="block truncate text-xs text-muted">{teacher ? `Previewing ${level?.name}` : `${user?.className} · ${level?.name}`}</span>
-          </span>
-          {p.saving !== 'device' && (
-            <span title={p.saving === 'saved' ? 'All progress saved' : 'Waiting to save online'} className={p.saving === 'saved' ? 'text-leaf-500' : 'text-sun-400'}>
-              <Icon name={p.saving === 'saved' ? 'cloud' : 'wait'} />
-              <span className="sr-only">{p.saving === 'saved' ? 'All progress saved' : 'Waiting to save online'}</span>
-            </span>
-          )}
-        </NavLink>
-        <button className={`${row(false)} w-full`} onClick={() => leave().then((left) => left && navigate('/login'), (e) => alert(errorText(e)))}>
-          <Icon name="out" />
-          Sign out
-        </button>
+      <NavLink to="/profile" className="mt-6 flex items-center gap-2 rounded-[1.3rem] border-[1.5px] border-[#0f5fb8] bg-[#03122f] py-2.5 pr-1.5 pl-2 hover:border-cyan">
+        <img src="/ui/robot.webp" alt="" className="h-10 w-10 rounded-full" />
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-[0.9rem] font-semibold">{user?.name}</span>
+          <span className="block truncate text-[0.64rem] tracking-tight">{teacher ? 'Teacher' : `Level ${level} • Explorer`}</span>
+        </span>
+        {p.saving === 'waiting' && <span className="text-sun-400" title="Waiting to save online"><Icon name="wait" className="h-4 w-4" /><span className="sr-only">Waiting to save online</span></span>}
+        <Icon name="right" className="h-3.5 w-3.5" />
+      </NavLink>
+
+      <div className="-mx-2.5 mt-9 pb-7">
+        <img src="/ui/green.webp" alt="" className="w-full [mask-image:linear-gradient(#0000,#000_8%,#000_88%,#0000)]" />
+        <div className="px-4">
+          <p className="text-[1.4rem] font-semibold text-[#7dea4b]">Go Green!</p>
+          <p className="mt-1.5 px-1 text-[0.95rem] leading-snug">Learn Renewable Energy for a Sustainable Future</p>
+          <Link to="/course" className="btn-ghost mx-auto mt-4 flex w-32 rounded-full py-2">Explore <Icon name="arrow" className="h-4 w-4" /></Link>
+        </div>
       </div>
     </div>
-  )
-}
-
-function SubItem({ to, done, children }: { to: string; done: boolean; children: ReactNode }) {
-  return (
-    <li>
-      <NavLink to={to} className={({ isActive }) => `flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 text-sm leading-snug ${isActive ? 'bg-leaf-100 font-bold text-leaf-900' : 'text-ink/75 hover:bg-black/5 hover:text-ink'}`}>
-        <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${done ? 'border-leaf-500 bg-leaf-500 text-paper' : 'border-black/30'}`}>{done && <Icon name="check" className="h-3 w-3" />}</span>
-        {children}
-        {done && <span className="sr-only">(done)</span>}
-      </NavLink>
-    </li>
   )
 }

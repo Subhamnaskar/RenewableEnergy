@@ -42,8 +42,8 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 | `src/data/quizzes.ts` | Quiz question banks (5 questions drawn at random per attempt, 70% to pass) |
 | `src/interactives/` | One component per interactive lesson (sorting game, solar oven, wind site game…) |
 | `src/three/` | 3D models built in code with Three.js: `WindTurbine`, `SolarHouse`, the sign-in page `EnergyIsland`, and the shared `Scene3D` viewer |
-| `src/pages/` | Login, student dashboard, course, module page, lesson player, quiz, scores, profile, teacher area |
-| `src/components/` | App frame (`Layout`: sidebar on computers, bottom tabs and a slide-in menu on phones), `Sidebar`, `Icon` and shared parts |
+| `src/pages/` | Login, Renewable Energy start page (`Energy`: progress, topics, glossary), student dashboard, course, module page, lesson player, quiz, scores, profile, teacher area |
+| `src/components/` | App frame (`Layout`: sidebar on computers, bottom tabs and a slide-in menu on phones), `Sidebar`, `Art` (colour pictures), `Icon` and shared parts |
 | `src/lib/progress.tsx`, `progressData.ts` | Progress, unlocking and badges, saved on the device and online |
 | `src/lib/account.tsx`, `src/pages/Login.tsx` | Signing in and out |
 | `src/pages/Teacher.tsx`, `TeacherClass.tsx` | Teacher's classes, marking and forum |

@@ -100,7 +100,7 @@ export default function Login() {
         <div className="mt-8">{wide && <Suspense fallback={picture}><EnergyIsland fallback={picture} /></Suspense>}</div>
       </section>
       <main className="mx-auto w-full max-w-lg space-y-4">
-      <Brand />
+      <Brand wide />
       <div className="flex gap-2" role="group" aria-label="Who are you?">
         <button className={`flex-1 ${student ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={student} onClick={() => go('student')}>🎒 Student</button>
         <button className={`flex-1 ${student ? 'btn-ghost' : 'btn-primary'}`} aria-pressed={!student} onClick={() => go('teacher')}>🧑‍🏫 Teacher</button>

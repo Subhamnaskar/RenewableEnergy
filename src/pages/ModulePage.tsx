@@ -25,7 +25,7 @@ export default function ModulePage() {
         <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-10">
           <Link to="/course" className="text-sm font-bold text-leaf-700 hover:underline">← All modules</Link>
           <div className="mt-3 flex flex-wrap items-center gap-4">
-            <span className="text-6xl">{m.emoji}</span>
+            <img src={`/ui/m${m.id}.webp`} alt="" className="h-24 w-36 rounded-2xl border-[1.5px] object-cover sm:h-32 sm:w-52" style={{ borderColor: m.color, boxShadow: `0 0 20px -4px ${m.color}` }} />
             <div className="flex-1">
               <div className="font-semibold text-muted">Module {m.id}</div>
               <h1 className="text-3xl font-extrabold sm:text-4xl">{m.title}</h1>

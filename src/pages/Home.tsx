@@ -10,15 +10,14 @@ import type { NextStep } from '../lib/progressData'
 
 /** The one thing to do next, in words. */
 function describe(next: NextStep, examTaken: boolean) {
-  if (next.kind === 'lesson') return { emoji: next.module.emoji, over: `Module ${next.module.id}: ${next.module.title}`, title: next.lesson.title, detail: `${next.lesson.format}, about ${next.lesson.minutes} minutes`, to: `/module/${next.module.id}/lesson/${next.lesson.id}`, action: 'Continue' }
-  if (next.kind === 'quiz') return { emoji: '📝', over: `Module ${next.module.id}: ${next.module.title}`, title: 'Take the module quiz', detail: '5 questions with hints. Pass it to unlock the next module.', to: `/module/${next.module.id}/quiz`, action: 'Start quiz' }
+  if (next.kind === 'lesson') return { image: `/ui/m${next.module.id}.webp`, emoji: next.module.emoji, over: `Module ${next.module.id}: ${next.module.title}`, title: next.lesson.title, detail: `${next.lesson.format}, about ${next.lesson.minutes} minutes`, to: `/module/${next.module.id}/lesson/${next.lesson.id}`, action: 'Continue' }
+  if (next.kind === 'quiz') return { image: `/ui/m${next.module.id}.webp`, emoji: '📝', over: `Module ${next.module.id}: ${next.module.title}`, title: 'Take the module quiz', detail: '5 questions with hints. Pass it to unlock the next module.', to: `/module/${next.module.id}/quiz`, action: 'Start quiz' }
   if (!examTaken) return { emoji: '🏁', over: 'All modules complete', title: 'Take the final exam', detail: '40 questions from the whole course.', to: '/final-exam', action: 'Go to the exam' }
   return { emoji: '🎓', over: 'You have finished the course', title: 'See your scores', detail: 'Check your marks and your certificate.', to: '/certificate', action: 'See scores' }
 }
 
 export default function Home() {
-  const { user } = useAccount()
-  return user?.role === 'teacher' ? <Navigate to="/teacher" replace /> : <Dashboard />
+  return useAccount().user?.role === 'teacher' ? <Navigate to="/teacher" replace /> : <Dashboard />
 }
 
 function Dashboard() {
@@ -47,7 +46,7 @@ function Dashboard() {
       </header>
 
       <section aria-label="Continue learning" className="rounded-2xl border border-leaf-200 bg-leaf-50 p-5 sm:flex sm:items-center sm:gap-6 sm:p-7">
-        <div className="text-6xl" aria-hidden>{next.emoji}</div>
+        {next.image ? <img src={next.image} alt="" className="h-36 w-full rounded-xl object-cover sm:h-28 sm:w-44" /> : <div className="text-6xl" aria-hidden>{next.emoji}</div>}
         <div className="mt-3 flex-1 sm:mt-0">
           <p className="font-semibold text-leaf-700">{next.over}</p>
           <h2 className="mt-0.5 text-2xl font-extrabold sm:text-3xl">{next.title}</h2>

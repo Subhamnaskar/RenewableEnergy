@@ -14,6 +14,11 @@ const PATHS = {
   cloud: 'M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18z',
   wait: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   down: 'M6 9l6 6 6-6',
+  up: 'M12 21V4M5 11l7-7 7 7',
+  right: 'M9 5l7 7-7 7',
+  left: 'M15 5l-7 7 7 7',
+  arrow: 'M4 12h16M13 5l7 7-7 7',
+  search: 'M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5.5 5.5',
 } as const
 export type IconName = keyof typeof PATHS
 
