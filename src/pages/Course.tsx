@@ -25,6 +25,7 @@ export default function Course() {
         <div>
           <h1 className="text-[1.9rem] font-bold">{teacher ? 'All Modules' : 'My Course'}</h1>
           <p className="text-[0.95rem] text-[#d5e4ff]">{teacher ? 'Look through any lesson. Change the level to see how it reads for younger or older students.' : 'Finish the lessons and quiz in one module to open the next.'}</p>
+          <Link to="/curriculum" className="text-[0.95rem] font-semibold text-leaf-700 hover:underline">📘 See how it matches your NCERT books →</Link>
         </div>
       </header>
       {teacher && <div className="mt-4 max-w-2xl"><LevelPicker value={p.level} onChange={(l) => p.setProfile(p.name, l)} /></div>}

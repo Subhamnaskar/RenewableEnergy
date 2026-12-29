@@ -8,6 +8,7 @@ import QuizPage from './pages/QuizPage'
 import Profile from './pages/Profile'
 import FinalExam from './pages/FinalExam'
 import Certificate from './pages/Certificate'
+import Curriculum from './pages/Curriculum'
 import Energy from './pages/Energy'
 import Login from './pages/Login'
 import AdminLogin from './pages/AdminLogin'
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="module/:moduleId" element={<ModulePage />} />
           <Route path="module/:moduleId/lesson/:lessonId" element={<LessonPage />} />
           <Route path="module/:moduleId/quiz" element={<QuizPage />} />
+          <Route path="curriculum" element={<Curriculum />} />
           <Route path="profile" element={<Profile />} />
           <Route path="final-exam" element={<FinalExam />} />
           <Route path="certificate" element={<Certificate />} />

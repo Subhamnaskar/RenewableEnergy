@@ -1,6 +1,8 @@
+import { MORE_QUESTIONS } from './questions'
 import type { Level, Question } from './types'
 
-const BANKS: Record<number, Question[]> = {
+/** The first questions for modules 1–7. The larger bank is in questions.ts. */
+const CORE: Record<number, Question[]> = {
   1: [
     {
       id: '1-sun',
@@ -345,17 +347,46 @@ function shuffle<T>(arr: T[]): T[] {
 
 export { shuffle }
 
+export const BANKS: Record<number, Question[]> = Object.fromEntries(
+  Object.entries(CORE).map(([m, list]) => [m, [...list, ...(MORE_QUESTIONS[Number(m)] ?? [])]]),
+)
+
 export function hasQuiz(moduleId: number) {
   return (BANKS[moduleId]?.length ?? 0) > 0
 }
 
+/** Mix the answers so the right one isn't always in the same place. */
+function mixOptions(q: Question): Question {
+  if (q.type !== 'mcq') return q
+  const options = shuffle(q.options)
+  return { ...q, options, answer: options.indexOf(q.options[q.answer]) }
+}
+
+/** When each question was last shown since the page was opened, so "Try again" brings new ones first. */
+const seen = new Map<string, number>()
+let turn = 0
+
+/** Pick `count` questions for this level: mostly ones written for it, the rest from those everyone gets. */
+function choose(moduleId: number, level: Level, count: number): Question[] {
+  const bank = BANKS[moduleId] ?? []
+  const own = shuffle(bank.filter((q) => q.levels?.includes(level)))
+  const everyone = shuffle(bank.filter((q) => !q.levels))
+  const ownFresh = own.filter((q) => !seen.has(q.id))
+  const everyoneFresh = everyone.filter((q) => !seen.has(q.id))
+  // Everything was shown already? Start again with the ones shown longest ago.
+  const shownBefore = [...own, ...everyone].filter((q) => seen.has(q.id)).sort((a, b) => seen.get(a.id)! - seen.get(b.id)!)
+  const ownCount = Math.ceil(count * 0.7)
+  const order = [...ownFresh.slice(0, ownCount), ...everyoneFresh, ...ownFresh.slice(ownCount), ...shownBefore]
+  const picked = order.slice(0, count)
+  return shuffle(picked).map(mixOptions)
+}
+
 /** Draw a randomized quiz for this level from the module's bank. */
 export function drawQuiz(moduleId: number, level: Level): Question[] {
-  const bank = (BANKS[moduleId] ?? []).filter((q) => !q.levels || q.levels.includes(level))
-  // Level-specific questions first so Middle and Senior always see one, then fill at random.
-  const special = shuffle(bank.filter((q) => q.levels)).slice(0, 2)
-  const rest = shuffle(bank.filter((q) => !q.levels))
-  return shuffle([...special, ...rest].slice(0, QUIZ_LENGTH))
+  const quiz = choose(moduleId, level, QUIZ_LENGTH)
+  turn++
+  quiz.forEach((q) => seen.set(q.id, turn))
+  return quiz
 }
 
 export const FINAL_EXAM_ID = 99
@@ -364,17 +395,8 @@ export const FINAL_LENGTH = 40
 /** Draw the final exam: questions spread evenly across every module that has a quiz. */
 export function drawFinal(level: Level): (Question & { moduleId: number })[] {
   const ids = Object.keys(BANKS).map(Number)
-  const pools = ids.map((id) => shuffle((BANKS[id] ?? []).filter((q) => !q.levels || q.levels.includes(level))).map((q) => ({ ...q, moduleId: id })))
-  const out: (Question & { moduleId: number })[] = []
-  for (let round = 0; out.length < FINAL_LENGTH; round++) {
-    let added = false
-    for (const pool of pools) {
-      if (pool[round] && out.length < FINAL_LENGTH) {
-        out.push(pool[round])
-        added = true
-      }
-    }
-    if (!added) break
-  }
-  return shuffle(out)
+  const each = Math.ceil(FINAL_LENGTH / ids.length)
+  const pools = ids.map((id) => choose(id, level, each).map((q) => ({ ...q, moduleId: id })))
+  const rounds = Array.from({ length: each }, (_, k) => pools.flatMap((pool) => pool[k] ?? []))
+  return shuffle(rounds.flat().slice(0, FINAL_LENGTH))
 }

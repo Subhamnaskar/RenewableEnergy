@@ -63,6 +63,7 @@ export default function Sidebar() {
         )}
         <Item to="/course" art="grid" on={at('/course', '/module', '/final-exam')}>Modules</Item>
         <Item to="/renewable-energy" art="leaves" on={at('/renewable-energy')}><span className="font-semibold whitespace-nowrap">Renewable Energy</span></Item>
+        {role !== 'student' && <Item to="/curriculum" art="book" on={at('/curriculum')}>NCERT Match</Item>}
         {role !== 'admin' && <Item to="/certificate" art="bars" on={at('/certificate')}>Progress</Item>}
         <Item to="/profile" art="gear" on={at('/profile')}>Settings</Item>
       </nav>

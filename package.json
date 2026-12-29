@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && tsc -p functions && vite build",
     "preview": "vite preview",
-    "dev:api": "wrangler d1 migrations apply renewable-energy --local && wrangler pages dev public --port 8788"
+    "dev:api": "wrangler d1 migrations apply renewable-energy --local && wrangler pages dev public --port 8788",
+    "check:quiz": "node scripts/check-content.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

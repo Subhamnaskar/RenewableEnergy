@@ -3,6 +3,7 @@ import { getModule } from '../data/course'
 import { hasQuiz, QUIZ_LENGTH } from '../data/quizzes'
 import { pick } from '../data/types'
 import { useProgress } from '../lib/progress'
+import NcertCard from '../components/NcertCard'
 import FunFact from '../components/FunFact'
 import ProgressRing from '../components/ProgressRing'
 import SolarSizer from '../interactives/SolarSizer'
@@ -118,6 +119,7 @@ export default function ModulePage() {
               ))}
             </ul>
           </div>
+          <NcertCard moduleId={m.id} level={level} />
           {m.funFact && <FunFact text={m.funFact} />}
         </aside>
       </div>

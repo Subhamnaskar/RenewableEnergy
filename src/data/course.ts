@@ -39,7 +39,7 @@ export const MODULES: Module[] = [
     funFact:
       'In about one hour, the sunlight that reaches Earth carries roughly as much energy as people use in a whole year.',
     quizInfo:
-      '5 questions: a picture-sorting game (renewable or not), true-or-false items and, for Middle and Senior, one bill question. Unlimited tries, with friendly hints.',
+      '5 questions on forms of energy, renewable or not, saving electricity and the climate. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       {
@@ -150,7 +150,7 @@ export const MODULES: Module[] = [
     },
     funFact: 'Solar cells have no moving parts, which is why panels can work quietly for many years.',
     quizInfo:
-      '5 questions: label the parts of the rooftop picture, order the steps from sunlight to a lit bulb, and one question about the solar oven.',
+      '5 questions on sunlight, solar cells, rooftop systems and the solar oven. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       {
@@ -254,7 +254,7 @@ export const MODULES: Module[] = [
       ],
     },
     funFact: 'A single blade on a big modern turbine can be longer than a football field is wide, and its tip can move at over 250 km/h.',
-    quizInfo: '5 questions on turbine parts, the cubic law, choosing a site and capacity factor. Unlimited tries, with friendly hints.',
+    quizInfo: '5 questions on turbine parts, the cubic law, choosing a site and capacity factor. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       {
@@ -353,7 +353,7 @@ export const MODULES: Module[] = [
       ],
     },
     funFact: 'Hydropower is one of the oldest ways of using energy: water wheels were grinding grain more than 2,000 years ago.',
-    quizInfo: '5 questions, including matching each technology to the right place. Unlimited tries, with friendly hints.',
+    quizInfo: '5 questions, including matching each technology to the right place. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       {
@@ -436,7 +436,7 @@ export const MODULES: Module[] = [
       ],
     },
     funFact: 'An electric car battery stores enough energy to run a typical Indian home for several days.',
-    quizInfo: '5 scenario questions, such as choosing storage for a village microgrid. Unlimited tries, with friendly hints.',
+    quizInfo: '5 scenario questions, such as choosing storage for a village microgrid. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       { id: '5.1', title: 'Why intermittency matters', format: 'Interactive chart', minutes: 8, kind: 'intermittency', intro: 'Watch solar and wind try to keep up with a town\'s needs. What happens on a cloudy or calm day?' },
@@ -484,7 +484,7 @@ export const MODULES: Module[] = [
       ],
     },
     funFact: 'Solar power has become several times cheaper over the last 15 years. In many places it is now the cheapest new electricity ever built.',
-    quizInfo: '5 questions on costs, payback and financing. Unlimited tries, with friendly hints.',
+    quizInfo: '5 questions on costs, payback and financing. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       { id: '6.1', title: 'What LCOE means', format: 'Interactive', minutes: 10, kind: 'lcoe' },
@@ -516,7 +516,7 @@ export const MODULES: Module[] = [
       ],
     },
     funFact: 'More than 80% of a solar panel\'s weight is glass and aluminium, both of which can be recycled.',
-    quizInfo: '5 questions on policy, carbon markets and recycling. Unlimited tries, with friendly hints.',
+    quizInfo: '5 questions on policy, carbon markets and recycling. New questions each time, with friendly hints.',
     ready: true,
     lessons: [
       { id: '7.1', title: 'Policy frameworks', format: 'Timeline', minutes: 12, kind: 'policy-timeline' },
