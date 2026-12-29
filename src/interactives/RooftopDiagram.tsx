@@ -5,6 +5,13 @@ import { shuffle } from '../data/quizzes'
 
 type PartId = 'panels' | 'mount' | 'inverter' | 'board' | 'meter' | 'grid'
 
+export interface PartInfo {
+  id: string
+  name: string
+  emoji: string
+  text: Record<Level, string>
+}
+
 export const PARTS: { id: PartId; name: string; emoji: string; x: number; y: number; text: Record<Level, string> }[] = [
   {
     id: 'panels', name: 'Solar panels', emoji: '🔆', x: 262, y: 128,

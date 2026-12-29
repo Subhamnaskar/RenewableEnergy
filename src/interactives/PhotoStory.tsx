@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
 import type { Level } from '../data/types'
+import StoryScene from '../components/StoryScene'
+import SolarPlaces, { type Place } from './SolarPlaces'
 
-const SLIDES: { scene: string; title: string; bg: string; text: Record<Level, string> }[] = [
+const SLIDES: { scene: Place | 'heater'; title: string; text: Record<Level, string> }[] = [
   {
-    scene: '🏠☀️',
+    scene: 'home',
     title: 'At home',
-    bg: 'from-sun-100 to-sky-100',
     text: {
       junior: 'Riya\'s family put solar panels on their roof. Now the sun helps run their fans and lights!',
       middle: 'Rooftop panels power fans, lights and the fridge during the day. Extra power goes to the grid, lowering the family\'s bill.',
@@ -14,9 +15,8 @@ const SLIDES: { scene: string; title: string; bg: string; text: Record<Level, st
     },
   },
   {
-    scene: '🚿🌞',
+    scene: 'heater',
     title: 'Hot water from the sun',
-    bg: 'from-orange-100 to-sun-100',
     text: {
       junior: 'A solar water heater uses the sun\'s heat to warm water for a bath. No electricity needed!',
       middle: 'Solar water heaters have dark tubes that soak up heat. They use the sun\'s heat directly, not its light.',
@@ -24,9 +24,8 @@ const SLIDES: { scene: string; title: string; bg: string; text: Record<Level, st
     },
   },
   {
-    scene: '🏫🔆',
+    scene: 'school',
     title: 'At school',
-    bg: 'from-leaf-100 to-sky-100',
     text: {
       junior: 'Many schools have panels on the roof. They power the classroom lights and computers.',
       middle: 'Schools use electricity mostly in the daytime, when the sun is shining. That makes them a perfect match for solar.',
@@ -34,9 +33,8 @@ const SLIDES: { scene: string; title: string; bg: string; text: Record<Level, st
     },
   },
   {
-    scene: '🌾💧',
+    scene: 'farm',
     title: 'On the farm',
-    bg: 'from-lime-100 to-leaf-100',
     text: {
       junior: 'Farmer Raju uses a solar pump to water his fields. No smoky diesel pump any more!',
       middle: 'Solar pumps lift water from wells for crops. Farmers save money on diesel, and the air stays clean.',
@@ -44,9 +42,8 @@ const SLIDES: { scene: string; title: string; bg: string; text: Record<Level, st
     },
   },
   {
-    scene: '🍲☀️',
+    scene: 'cooker',
     title: 'Cooking with the sun',
-    bg: 'from-sun-100 to-orange-100',
     text: {
       junior: 'A solar cooker uses shiny mirrors to catch sunlight and cook rice and dal!',
       middle: 'Solar cookers use reflectors to focus sunlight. Some temples and hostels cook for thousands of people with solar steam.',
@@ -54,9 +51,8 @@ const SLIDES: { scene: string; title: string; bg: string; text: Record<Level, st
     },
   },
   {
-    scene: '🏜️🔆🔆🔆',
+    scene: 'park',
     title: 'Giant solar parks',
-    bg: 'from-amber-100 to-sun-100',
     text: {
       junior: 'In sunny deserts, there are fields full of panels as far as you can see!',
       middle: 'Solar parks cover huge areas of sunny land and send power to cities through the grid. Rajasthan and Gujarat have some of the biggest.',
@@ -70,14 +66,17 @@ export default function PhotoStory({ level }: InteractiveProps) {
   const s = SLIDES[i]
   return (
     <div className="space-y-4">
-      <div className={`card pop overflow-hidden bg-gradient-to-br ${s.bg} p-0`} key={i}>
-        <div className="grid min-h-56 place-items-center text-8xl tracking-widest">{s.scene}</div>
-        <div className="bg-white/80 p-5">
-          <div className="text-sm font-bold text-muted">
-            {i + 1} / {SLIDES.length}
+      <div className="hud relative overflow-hidden rounded-2xl border-2 border-sky-500 bg-[#061a45]">
+        {s.scene === 'heater' ? <div className="sm:[&>div]:aspect-[1580/568]"><StoryScene id="thermalpv" playing /></div> : <SolarPlaces place={s.scene} />}
+        <div className="absolute top-3 right-3 rounded-full border-2 border-sky-500 bg-[#04102e]/85 px-4 py-1 font-bold text-ink">
+          {i + 1} / {SLIDES.length}
+        </div>
+        <div className="flex items-center gap-4 border-t-2 border-sky-500 bg-[#04102e] p-5 sm:gap-6">
+          <div className="hidden text-6xl drop-shadow-[0_0_18px_#ffb020] sm:block" aria-hidden>💡</div>
+          <div className="pop sm:border-l-2 sm:border-sky-500 sm:pl-6" key={i} aria-live="polite">
+            <h2 className="text-2xl font-bold">{s.title}</h2>
+            <p className="mt-1 text-lg">{s.text[level]}</p>
           </div>
-          <h2 className="text-2xl font-bold">{s.title}</h2>
-          <p className="mt-1 text-lg">{s.text[level]}</p>
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
