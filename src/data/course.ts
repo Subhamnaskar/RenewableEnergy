@@ -1,5 +1,11 @@
 import type { Module } from './types'
 
+/** The app's name and tagline. index.html has its own copy for the browser tab. */
+export const APP = {
+  name: 'RENEW ECO LAB',
+  tagline: 'Powering Young Minds for a Sustainable Future',
+}
+
 export const COURSE = {
   title: 'Renewable Energy for Young Explorers',
   overview:

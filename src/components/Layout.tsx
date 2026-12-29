@@ -4,6 +4,7 @@ import { useAccount, type AccountUser } from '../lib/account'
 import { useSettings } from '../lib/settings'
 import { ArtColours } from './Art'
 import Icon, { type IconName } from './Icon'
+import { APP } from '../data/course'
 import Sidebar, { Brand } from './Sidebar'
 
 const TABS: Record<AccountUser['role'], { to: string; icon: IconName; label: string }[]> = {
@@ -60,7 +61,7 @@ export default function Layout() {
       </aside>
 
       <header className="flex items-center px-4 pt-4 lg:hidden print:hidden">
-        <Link to="/" aria-label="NuronixAi, go to the start page"><Brand wide /></Link>
+        <Link to="/" aria-label={`${APP.name}, go to the start page`}><Brand wide /></Link>
       </header>
 
       <main id="content" tabIndex={-1} className="min-w-0 pb-24 outline-none lg:min-h-dvh lg:pb-8 print:pb-0">

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { COURSE, MODULES } from '../data/course'
+import { APP, COURSE, MODULES } from '../data/course'
 import { LEVELS } from '../data/types'
 import { useAssessment } from '../lib/assessment'
 import { useProgress } from '../lib/progress'
@@ -43,7 +43,8 @@ export default function Certificate() {
           <div className="relative overflow-hidden rounded-3xl border-8 border-double border-leaf-600 bg-white p-8 text-center shadow-xl sm:p-12" id="certificate">
             <div className="absolute -top-10 -right-10 text-[140px] opacity-10">☀️</div>
             <div className="absolute -bottom-10 -left-8 text-[140px] opacity-10">🌬️</div>
-            <img src="/sun.svg" alt="" className="mx-auto h-16 w-16" />
+            <img src="/logo.svg" alt="" className="mx-auto h-16 w-16" />
+            <div className="mt-1 font-display text-xl font-extrabold">{APP.name}</div>
             <div className="mt-2 text-sm font-bold tracking-widest text-leaf-700 uppercase">Certificate of completion</div>
             <div className="mt-4 text-muted">This certifies that</div>
             <div className="mt-1 font-display text-5xl font-extrabold text-leaf-900">{p.name || 'Young Explorer'}</div>

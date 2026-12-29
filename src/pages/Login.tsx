@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import LevelPicker from '../components/LevelPicker'
 import EnergyIsland from '../components/EnergyIsland'
 import { Brand } from '../components/Sidebar'
-import { COURSE } from '../data/course'
+import { APP } from '../data/course'
 import type { Level } from '../data/types'
 import { useAccount, type AccountUser } from '../lib/account'
 import { errorText } from '../lib/api'
@@ -94,7 +94,7 @@ export default function Login() {
   return (
     <div className="mx-auto grid min-h-dvh max-w-6xl items-center gap-12 px-4 py-6 lg:grid-cols-2 lg:px-8">
       <section className="hidden lg:block">
-        <h2 className="text-4xl font-extrabold">{COURSE.title}</h2>
+        <h2 className="text-4xl font-extrabold">{APP.tagline}</h2>
         <p className="mt-3 max-w-md text-lg text-muted">Spin a wind turbine, build a solar oven and plan your own green project.</p>
         <div className="mt-8">{wide && <EnergyIsland />}</div>
       </section>

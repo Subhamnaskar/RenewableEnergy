@@ -51,7 +51,7 @@ export function ArtColours() {
   )
 }
 
-/** Small glowing colour pictures from the NuronixAi design. */
+/** Small glowing colour pictures from the app design. */
 export default function Art({ name, className = 'h-7 w-7' }: { name: ArtName; className?: string }) {
   return <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-hidden>{ART[name]}</svg>
 }

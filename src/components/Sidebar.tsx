@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { MODULES } from '../data/course'
+import { APP, MODULES } from '../data/course'
 import { useAccount } from '../lib/account'
 import { useProgress } from '../lib/progress'
 import Art, { type ArtName } from './Art'
@@ -10,10 +10,10 @@ import Icon from './Icon'
 export function Brand({ wide = false }: { wide?: boolean }) {
   return (
     <span className={`flex items-center ${wide ? 'gap-2.5' : 'flex-col'}`}>
-      <img src="/ui/logo.webp" alt="" className={`mix-blend-lighten ${wide ? 'h-11' : 'h-[3.9rem]'}`} />
+      <img src="/logo.svg" alt="" className={`drop-shadow-[0_0_8px_#12b4ff99] ${wide ? 'h-11' : 'h-[3.9rem]'}`} />
       <span className={wide ? '' : 'text-center'}>
-        <span className="block text-[1.35rem] leading-tight font-bold">NuronixAi</span>
-        <span className="block text-[0.65rem] text-ink/90">Learn • Build • Innovate</span>
+        <span className={`block leading-tight font-extrabold whitespace-nowrap ${wide ? 'text-[1.35rem]' : 'mt-1.5 text-[1.25rem]'}`}>{APP.name}</span>
+        <span className="mt-0.5 block text-[0.7rem] leading-snug text-ink/90">{APP.tagline}</span>
       </span>
     </span>
   )
@@ -43,7 +43,7 @@ export default function Sidebar() {
 
   return (
     <div className="side-frame">
-      <Link to="/" className="mx-auto block w-fit rounded-xl" aria-label="NuronixAi, go to the start page"><Brand /></Link>
+      <Link to="/" className="mx-auto block w-fit rounded-xl" aria-label={`${APP.name}, go to the start page`}><Brand /></Link>
       <div className="mx-3 mt-5 mb-3 border-t border-[#0d3a78]" />
 
       <nav aria-label="Main">

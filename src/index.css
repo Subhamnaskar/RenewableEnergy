@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * NuronixAi theme: deep navy, glowing blue frames, green for progress, gold for highlights.
+ * App theme: deep navy, glowing blue frames, green for progress, gold for highlights.
  * Colour tokens are tuned for a dark UI; legacy light-palette names (e.g. sun-100, red-50)
  * are remapped to dark tints so every component re-skins without per-file changes.
  * `white` is the panel colour and `black` is the overlay colour (so bg-black/5 = a light tint).
@@ -178,7 +178,7 @@ h1, h2 {
   from { transform: translateX(-100%); }
 }
 
-/* ---------- Glowing frames from the NuronixAi design ---------- */
+/* ---------- Glowing frames from the app design ---------- */
 
 /* Big panel: blue outline that is brightest at the corners. */
 @utility neon {

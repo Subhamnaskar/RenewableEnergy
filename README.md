@@ -1,4 +1,8 @@
-# Renewable Energy for Young Explorers (LMS)
+# RENEW ECO LAB
+
+*Powering Young Minds for a Sustainable Future*
+
+The course inside is "Renewable Energy for Young Explorers".
 
 Interactive learning site for Classes 1–10, built from the course content document.
 

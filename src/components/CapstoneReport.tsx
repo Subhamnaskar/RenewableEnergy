@@ -1,3 +1,4 @@
+import { APP } from '../data/course'
 import type { CapOption, CapstoneData } from '../lib/capstone'
 import { inr, paybackTable, suryaGharSubsidy } from '../lib/finance'
 
@@ -22,7 +23,7 @@ export default function CapstoneReport({ d, name, date }: { d: CapstoneData; nam
   const opt = OPTIONS.find((o) => o.id === d.option)
   return (
     <article className="card space-y-3 p-6" id="report">
-      <div className="text-sm font-bold text-muted">Renewable Energy for Young Explorers · Capstone project</div>
+      <div className="text-sm font-bold text-muted">{APP.name} · Capstone project</div>
       <h2 className="text-3xl font-extrabold">{opt ? `${opt.emoji} ${opt.title}` : 'My green project'}{d.site ? `: ${d.site}` : ''}</h2>
       <div className="text-sm">By {name || 'Explorer'} · {new Date(date ?? Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
       <Section title="1. Proposal" text={d.proposal} />
