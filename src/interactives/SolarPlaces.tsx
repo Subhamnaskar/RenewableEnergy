@@ -7,7 +7,7 @@ const ALT: Record<Place, string> = {
   school: 'A school with solar panels on its roof',
   farm: 'A farm with a red barn, a windmill, a tractor and sprinklers watering the crops',
   cooker: 'A curved shiny dish reflecting sunlight onto a cooking pot',
-  park: 'Long rows of solar panels in a sunny desert, sending power to a city',
+  park: 'Long rows of solar panels in a sunny field, sending power to a city',
 }
 
 // Positions are pixels in public/ui/solar-places.webp (1580 x 568).
@@ -88,102 +88,91 @@ function Places({ place }: { place: 'home' | 'school' | 'farm' }) {
   )
 }
 
-/** A dish that focuses sunlight on a pot. The dish is drawn upright, then tilted to face the sun. */
+// Positions are pixels in public/ui/solar-cooker.webp (1580 x 568).
+/** Sunlight goes to the dish, then bounces to the bottom of the pot. */
+const COOK_RAYS = ['M473 138 L886 471 L888 300', 'M512 97 L1000 436 L890 300', 'M552 -5 L1056 259 L905 296', 'M709 -5 L1082 184 L908 292']
+
 function Cooker() {
-  const dish = (x: number) => 118 * Math.sqrt(1 - (x / 205) ** 2)
   return (
     <>
-      <rect width={W} height={H} fill="url(#place-sky)" />
-      <path d="M0 420 Q300 350 620 400 T1200 390 T1580 405 V568 H0 Z" fill="#2c7a3d" />
-      <path d="M0 470 Q420 410 880 452 T1580 446 V568 H0 Z" fill="url(#place-grass)" />
-      <Sun x={532} y={62} r={120} />
-      <circle cx="532" cy="62" r="46" fill="#ffc52e" stroke="#ffe680" strokeWidth="5" />
-      {/* stand */}
-      <ellipse cx="900" cy="520" rx="190" ry="16" fill="#0b2a18" opacity="0.4" />
-      <path d="M940 430 L820 518 M940 430 L1010 518 M940 430 L920 522" stroke="#8b98ab" strokeWidth="12" strokeLinecap="round" />
-      <g transform="translate(900 370) rotate(-50)">
-        <path d="M-205 0 A205 118 0 0 0 205 0 Z" fill="url(#place-metal)" stroke="#6d7c92" strokeWidth="3" />
-        <ellipse rx="205" ry="52" fill="url(#place-mirror)" stroke="#fff" strokeWidth="5" />
-        {[-130, -65, 0, 65, 130].map((x) => <path key={x} d={`M${x} ${-52 * Math.sqrt(1 - (x / 205) ** 2)} Q${x * 1.08} 0 ${x} ${52 * Math.sqrt(1 - (x / 205) ** 2)}`} stroke="#7f9cc0" strokeWidth="2" fill="none" />)}
-        <path d="M0 40 V-125" stroke="#3f4b5f" strokeWidth="11" strokeLinecap="round" />
-        {[-150, -75, 75, 150].map((x, k) => {
-          const hit = dish(x) * 0.3
-          return (
-            <g key={x}>
-              <path d={`M${x} -620 V${hit} L${x * 0.12} -122`} stroke="#ffe14d" strokeWidth="5" fill="none" opacity="0.5" />
-              {[0, 1, 2].map((n) => <Move key={n} path={`M${x} -620 V${hit} L${x * 0.12} -122`} d={3.3} b={n * 1.1 + k * 0.2} fill="#fff6bf" />)}
-            </g>
-          )
-        })}
+      <image href="/ui/solar-cooker.webp" width={W} height={H} />
+      <Sun x={442} y={77} r={105} />
+      {/* shine moving over the mirror */}
+      <clipPath id="cook-dish"><ellipse cx="1034" cy="345" rx="262" ry="76" transform="rotate(-45 1034 345)" /></clipPath>
+      <g clipPath="url(#cook-dish)">
+        <g transform="translate(1034 345) rotate(-45)">
+          <rect x="-35" y="-90" width="70" height="180" fill="#fff" opacity="0.4">
+            <animateTransform attributeName="transform" type="translate" values="-330 0;330 0;330 0" keyTimes="0;0.6;1" dur="4.5s" repeatCount="indefinite" />
+          </rect>
+        </g>
       </g>
-      {/* pot at the bright spot */}
-      <Sun x={798} y={286} r={62} />
-      <g transform="translate(798 280)">
-        <path d="M-46 -22 H46 V14 Q46 34 24 34 H-24 Q-46 34 -46 14 Z" fill="url(#place-pot)" stroke="#1c2432" strokeWidth="3" />
-        <ellipse cy="-22" rx="47" ry="11" fill="#fdf6e3" stroke="#1c2432" strokeWidth="4" />
-        <path d="M-46 -6 H-64 M46 -6 H64" stroke="#1c2432" strokeWidth="9" strokeLinecap="round" />
-        {[-20, 2, 22].map((x, k) => (
-          <circle key={x} cx={x} cy="-36" r="9" fill="#fff" opacity="0">
-            <animate attributeName="cy" values="-34;-140" dur="2.8s" begin={`${-k * 0.9}s`} repeatCount="indefinite" />
-            <animate attributeName="r" values="7;24" dur="2.8s" begin={`${-k * 0.9}s`} repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0;0.55;0" dur="2.8s" begin={`${-k * 0.9}s`} repeatCount="indefinite" />
-          </circle>
-        ))}
-      </g>
+      {COOK_RAYS.map((path, k) => (
+        <g key={path}>
+          <path d={`M${path.split(' L').slice(1).join(' L')}`} stroke="#fff0a0" strokeWidth="3" fill="none" opacity="0.6" />
+          {[0, 1, 2].map((n) => <Move key={n} path={path} d={3} b={n + k * 0.25} r={6} fill="#fffbd6" />)}
+        </g>
+      ))}
+      {/* heat under the pot */}
+      <ellipse cx="888" cy="294" rx="70" ry="20" fill="url(#place-sun)">
+        <animate attributeName="rx" values="62;95;62" dur="1.6s" repeatCount="indefinite" />
+        <animate attributeName="ry" values="16;30;16" dur="1.6s" repeatCount="indefinite" />
+      </ellipse>
+      {/* steam */}
+      {[862, 886, 910, 878].map((x, k) => (
+        <circle key={x} cx={x} cy="190" r="8" fill="url(#place-steam)" opacity="0">
+          <animate attributeName="cy" values="192;60" dur="3.2s" begin={`${-k * 0.8}s`} repeatCount="indefinite" />
+          <animate attributeName="cx" values={`${x};${x + 14};${x - 8};${x + 10}`} dur="3.2s" begin={`${-k * 0.8}s`} repeatCount="indefinite" />
+          <animate attributeName="r" values="10;38" dur="3.2s" begin={`${-k * 0.8}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.9;0" dur="3.2s" begin={`${-k * 0.8}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
     </>
   )
 }
 
-// Rows of panels, far to near: top, height and panel width.
-const ROWS = [[288, 22, 46], [322, 32, 68], [368, 46, 100], [432, 68, 148]]
-const POWER = 'M1580 300 L1390 262 L1210 278 L1040 252'
+// Positions are pixels in public/ui/solar-park.webp (1580 x 568).
+/** Each row of panels, far to near: top and bottom. */
+const ROWS = [[281, 305], [309, 337], [340, 385], [389, 443], [449, 524]]
+const TO_CITY = ['M180 480 C420 330 700 330 905 262', 'M640 480 C700 380 820 330 945 258', 'M1060 480 C1080 400 1040 330 1005 256', 'M1440 480 C1380 360 1220 320 1095 256']
+const LIT = [[948, 190], [962, 206], [950, 224], [1024, 150], [1038, 172], [1026, 196], [1040, 218], [1084, 196], [1098, 214], [900, 212], [912, 230]]
 
 function Park() {
   return (
     <>
-      <rect width={W} height={H} fill="url(#place-sky)" />
-      <Sun x={330} y={100} r={150} />
-      <circle cx="330" cy="100" r="58" fill="#ffc52e" stroke="#ffe680" strokeWidth="6" />
-      {/* city */}
-      <g fill="#7fa3d6">
-        {[[900, 60], [934, 92], [972, 70], [1006, 116], [1046, 80], [1084, 52]].map(([x, h]) => <rect key={x} x={x} y={272 - h} width="30" height={h} rx="2" />)}
-      </g>
-      <g fill="#ffe08a">
-        {[[942, 196], [954, 212], [1014, 172], [1026, 190], [1014, 208], [1054, 206], [980, 218]].map(([x, y], k) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width="7" height="9"><animate attributeName="opacity" values="1;0.35;1" dur={`${2 + (k % 3)}s`} repeatCount="indefinite" /></rect>
-        ))}
-      </g>
-      <path d="M0 270 Q220 236 470 264 T930 262 T1580 258 V568 H0 Z" fill="#d99a4e" />
-      <path d="M0 292 Q400 262 820 284 T1580 280 V568 H0 Z" fill="url(#place-sand)" />
-      {/* power line to the city */}
-      <path d={POWER} stroke="#27344b" strokeWidth="3" fill="none" />
-      {[[1390, 262, 1], [1210, 278, 0.8]].map(([x, y, s]) => (
-        <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M-16 64 L0 -14 L16 64 M-10 34 L10 34 M-20 0 H20" stroke="#3a4860" strokeWidth="4" fill="none" />
+      <image href="/ui/solar-park.webp" width={W} height={H} />
+      <Sun x={335} y={98} r={110} />
+      {['M368 160 L300 300', 'M390 145 L560 350', 'M400 125 L820 400', 'M352 165 L400 420'].map((p, k) => [0, 1].map((n) => <Move key={`${k}-${n}`} path={p} d={2.4} b={n * 1.2 + k * 0.3} r={5} />))}
+      {/* sunlight sweeping over the rows */}
+      {ROWS.map(([top, bottom], r) => (
+        <g key={top} clipPath={`url(#park-${r})`}>
+          <clipPath id={`park-${r}`}><rect y={top} width={W} height={bottom - top} /></clipPath>
+          <path d={`M0 ${bottom} H${90 + r * 35} l${(bottom - top) * 0.55} ${top - bottom} H${(bottom - top) * 0.55} Z`} fill="#eaf7ff" opacity="0.38">
+            <animateTransform attributeName="transform" type="translate" values={`-300 0;${W + 60} 0;${W + 60} 0`} keyTimes="0;0.7;1" dur="5.5s" begin={`${-r * 0.22}s`} repeatCount="indefinite" />
+          </path>
+        </g>
       ))}
-      {[0, 1, 2, 3, 4].map((n) => <Move key={n} path={POWER} d={3} b={n * 0.6} r={5} fill="#7dffb0" />)}
-      {ROWS.map(([y, h, w], r) => {
-        const n = Math.ceil(W / w) + 1
-        const lean = h * 0.35
-        return (
-          <g key={y} transform={`translate(${-(r * 37) % w} 0)`}>
-            <rect y={y + h} width={W + w * 2} height={h * 0.28} fill="#7a4a1c" opacity="0.35" />
-            {Array.from({ length: n }, (_, k) => {
-              const x = k * w
-              const at = (u: number, v: number) => `${x + lean * (1 - v) + u * (w - 5)} ${y + v * h}`
-              return (
-                <g key={k}>
-                  <path d={`M${x + w / 2} ${y + h * 0.7} v${h * 0.6}`} stroke="#5d6b80" strokeWidth={h * 0.08} />
-                  <path d={`M${at(0, 0)} L${at(1, 0)} L${at(1, 1)} L${at(0, 1)} Z`} fill="url(#place-pv)" stroke="#e6f1ff" strokeWidth={h * 0.045} />
-                  <path d={`M${at(0.25, 0)} L${at(0.25, 1)} M${at(0.5, 0)} L${at(0.5, 1)} M${at(0.75, 0)} L${at(0.75, 1)} M${at(0, 0.5)} L${at(1, 0.5)}`} stroke="#8fbaf0" strokeWidth={h * 0.02} />
-                  <path d={`M${at(0, 0)} L${at(1, 0)} L${at(1, 1)} L${at(0, 1)} Z`} fill="#fff" opacity="0">
-                    <animate attributeName="opacity" values="0;0.5;0;0" keyTimes="0;0.08;0.2;1" dur="4s" begin={`${(k / n) * 2 + r * 0.25 - 4}s`} repeatCount="indefinite" />
-                  </path>
-                </g>
-              )
-            })}
-          </g>
-        )
-      })}
+      {/* power going to the city */}
+      {TO_CITY.map((p, k) => (
+        <g key={p}>
+          <path d={p} stroke="#7dffb0" strokeWidth="2.5" strokeDasharray="3 9" fill="none" opacity="0.55" />
+          {[0, 1, 2].map((n) => <Move key={n} path={p} d={3} b={n + k * 0.35} r={6} fill="#5dffa0" />)}
+        </g>
+      ))}
+      {LIT.map(([x, y], k) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width="7" height="9" rx="1" fill="#ffe27a">
+          <animate attributeName="opacity" values="0.95;0.15;0.95" dur={`${2 + (k % 4) * 0.5}s`} repeatCount="indefinite" />
+        </rect>
+      ))}
+      {/* water from the field sprinklers */}
+      {[1234, 1457, 1535].map((x, i) =>
+        [-18, -9, 0, 9, 18].map((dx, k) =>
+          [0, 1].map((n) => (
+            <circle key={`${x}-${dx}-${n}`} r="1.8" fill="#f0fbff">
+              <animateMotion path={`M${x} ${i ? 252 : 250} L${x + dx} 279`} dur="0.9s" begin={`${-n * 0.45 - k * 0.13}s`} repeatCount="indefinite" />
+            </circle>
+          )),
+        ),
+      )}
     </>
   )
 }
@@ -194,9 +183,6 @@ export default function SolarPlaces({ place }: { place: Place }) {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) svg.current?.pauseAnimations()
   }, [])
-  const line = (id: string, stops: string[]) => (
-    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stops.map((c, k) => <stop key={c} offset={k / (stops.length - 1)} stopColor={c} />)}</linearGradient>
-  )
   return (
     <svg ref={svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={`${place === 'farm' ? 'xMaxYMid' : 'xMidYMid'} slice`} className="block aspect-video w-full sm:aspect-[1580/568]" role="img" aria-label={ALT[place]}>
       <defs>
@@ -204,13 +190,10 @@ export default function SolarPlaces({ place }: { place: Place }) {
           <stop offset="0.35" stopColor="#ffd45c" stopOpacity="0.75" />
           <stop offset="1" stopColor="#ffb02e" stopOpacity="0" />
         </radialGradient>
-        {line('place-sky', ['#05358f', '#1f7fe0', '#9fd2ff'])}
-        {line('place-grass', ['#5fb83c', '#2d7d2a'])}
-        {line('place-sand', ['#f0bd6c', '#c98238'])}
-        {line('place-metal', ['#c3cedd', '#5c6b82'])}
-        {line('place-mirror', ['#9fc4ee', '#f4faff', '#a9c8ea'])}
-        {line('place-pot', ['#566176', '#262f3f'])}
-        {line('place-pv', ['#2f6fd8', '#0d2f86'])}
+        <radialGradient id="place-steam">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
       </defs>
       {place === 'cooker' ? <Cooker /> : place === 'park' ? <Park /> : <Places place={place} />}
     </svg>
