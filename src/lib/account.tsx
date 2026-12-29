@@ -5,7 +5,8 @@ import { loadProgress, mergeProgress, progressKey, storeProgress, type SavedProg
 
 export interface AccountUser {
   id: number
-  role: 'teacher' | 'student'
+  /** The admin runs the control panel. Teachers can't open it. */
+  role: 'teacher' | 'student' | 'admin'
   name: string
   className?: string
 }
@@ -13,8 +14,9 @@ interface Session {
   user: AccountUser | null
   progress?: SavedProgress | null
   capstone?: CapstoneRecord | null
-  /** Sent once, when a teacher account is created. */
+  /** Sent once, when a teacher or admin account is created. */
   recoveryCode?: string
+  adminLeft?: boolean
 }
 
 interface AccountApi {
@@ -24,9 +26,11 @@ interface AccountApi {
   capstone: CapstoneRecord | null
   setCapstone: (c: CapstoneRecord | null) => void
   notice: string
-  /** A new teacher's recovery code, until they say they have saved it. */
+  /** A new teacher's or admin's recovery code, until they say they have saved it. */
   recoveryCode: string
   recoverySaved: () => void
+  /** The admin was just signed out, so send them to their own sign-in page. */
+  adminLeft: boolean
   /** Sign in, join or sign up. `carry` copies this device's guest work into a new student account. */
   enter: (path: string, body: unknown, carry?: boolean) => Promise<void>
   /** Resolves to false if the person chose to stay signed in. */
@@ -52,10 +56,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState('')
 
   const open = useCallback((s: Session) => {
+    const adminLeft = !s.user && readHint()?.role === 'admin'
     if (s.user) localStorage.setItem(HINT, JSON.stringify(s.user))
     else localStorage.removeItem(HINT)
     openCapstone(s.user?.role === 'student' ? s.user.id : null, s.capstone)
-    setSession(s)
+    setSession({ ...s, adminLeft })
   }, [])
 
   const expired = useCallback(() => {
@@ -88,6 +93,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       notice,
       recoveryCode: session?.recoveryCode ?? '',
       recoverySaved: () => setSession((s) => s && { ...s, recoveryCode: undefined }),
+      adminLeft: !!session?.adminLeft,
       expired,
       enter: async (path, body, carry = false) => {
         const guestProgress = loadProgress(null)

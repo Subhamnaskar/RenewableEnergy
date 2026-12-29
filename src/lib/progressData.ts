@@ -1,6 +1,7 @@
 import { MODULES } from '../data/course'
-import { PASS_MARK, hasQuiz } from '../data/quizzes'
+import { hasQuiz } from '../data/quizzes'
 import type { Lesson, Level, Module } from '../data/types'
+import type { Settings } from './settings'
 
 /** Progress as it is stored: the part that is saved online for signed-in students. */
 export interface SavedProgress {
@@ -49,20 +50,29 @@ export function mergeProgress<T extends SavedProgress>(a: T, b: SavedProgress): 
 export const fingerprint = (p: SavedProgress) =>
   JSON.stringify([p.level, [...p.completed].sort(), Object.entries(p.quizBest).sort(([a], [b]) => a.localeCompare(b))])
 
-export type NextStep = { kind: 'lesson'; module: Module; lesson: Lesson } | { kind: 'quiz'; module: Module } | { kind: 'finished' }
+export type NextStep = { kind: 'lesson'; module: Module; lesson: Lesson } | { kind: 'quiz'; module: Module } | { kind: 'waiting' } | { kind: 'finished' }
 
-/** Everything the app works out from saved progress. Also used for each student on the teacher's page. */
-export function readProgress(state: SavedProgress & { previewAll?: boolean }) {
+/** Everything the app works out from saved progress and the admin's course settings. Also used for each student on the teacher's page. */
+export function readProgress(state: SavedProgress & { previewAll?: boolean }, rules: Settings) {
+  const passMark = rules.passMark / 100
+  const hidden = (l: Lesson) => !state.previewAll && rules.hiddenLessons.includes(l.id)
+  const isModulePaused = (m: Module) => !state.previewAll && rules.modules[m.id] === 'paused'
   const isLessonDone = (id: string) => state.completed.includes(id)
-  const lessonsFor = (m: Module): Lesson[] => m.lessons.filter((l) => !l.levels || !state.level || l.levels.includes(state.level))
-  const quizPassed = (m: Module) => (state.quizBest[m.id] ?? 0) >= PASS_MARK
+  const lessonsFor = (m: Module): Lesson[] => m.lessons.filter((l) => !hidden(l) && (!l.levels || !state.level || l.levels.includes(state.level)))
+  const quizPassed = (m: Module) => (state.quizBest[m.id] ?? 0) >= passMark
   const isModuleComplete = (m: Module) =>
     m.ready && lessonsFor(m).every((l) => l.bonus || isLessonDone(l.id)) && (!hasQuiz(m.id) || quizPassed(m))
+  /** The module to finish before this one opens. Paused modules are skipped, so nobody gets stuck. */
+  const moduleBefore = (m: Module) => MODULES.filter((x) => x.id < m.id && !isModulePaused(x)).at(-1)
   const isModuleUnlocked = (m: Module) => {
-    if (state.previewAll || m.id === 1) return true
-    const prev = MODULES.find((x) => x.id === m.id - 1)
-    return prev ? isModuleComplete(prev) : true
+    if (state.previewAll) return true
+    if (isModulePaused(m)) return false
+    if (rules.modules[m.id] === 'open') return true
+    const before = moduleBefore(m)
+    return !before || isModuleComplete(before)
   }
+  /** Why a module is locked, in words. */
+  const lockReason = (m: Module) => (isModulePaused(m) ? 'Opens Later' : `Finish Module ${moduleBefore(m)?.id} to Unlock`)
   const moduleProgress = (m: Module) => {
     const ls = lessonsFor(m).filter((l) => !l.bonus)
     const steps = ls.length + (hasQuiz(m.id) ? 1 : 0)
@@ -72,12 +82,12 @@ export function readProgress(state: SavedProgress & { previewAll?: boolean }) {
   /** The next unfinished lesson or quiz, in course order. */
   const nextStep = (): NextStep => {
     for (const module of MODULES) {
-      if (isModuleComplete(module)) continue
+      if (isModuleComplete(module) || isModulePaused(module)) continue
       const lesson = lessonsFor(module).find((l) => !l.bonus && !isLessonDone(l.id))
       return lesson ? { kind: 'lesson', module, lesson } : { kind: 'quiz', module }
     }
-    return { kind: 'finished' }
+    return { kind: MODULES.every(isModuleComplete) ? 'finished' : 'waiting' }
   }
-  return { nextStep, quizBest: state.quizBest, isLessonDone, lessonsFor, isModuleComplete, isModuleUnlocked, moduleProgress }
+  return { nextStep, quizBest: state.quizBest, isLessonDone, lessonsFor, isModuleComplete, isModuleUnlocked, lockReason, moduleProgress, passMark }
 }
 export type ProgressReader = ReturnType<typeof readProgress>

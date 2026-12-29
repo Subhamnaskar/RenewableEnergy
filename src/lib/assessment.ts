@@ -5,8 +5,6 @@ import { loadCapstone, rubricScore, type CapstoneRecord } from './capstone'
 import { useProgress } from './progress'
 import type { ProgressReader } from './progressData'
 
-export const PASS = 0.7
-
 /** How the project was marked: by the teacher for class students, by themselves for guests. */
 type ProjectMark = { by: 'self'; score: number } | { by: 'teacher'; score: number | null }
 
@@ -37,7 +35,7 @@ export function assess(p: ProgressReader, project: ProjectMark) {
     modulesDone,
     projectBy: project.by,
     projectMarked,
-    eligible: total >= PASS && allModules && finalTaken && projectMarked,
+    eligible: total >= p.passMark && allModules && finalTaken && projectMarked,
   }
 }
 

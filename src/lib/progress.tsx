@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Level } from '../data/types'
 import { useAccount } from './account'
 import { api, ApiError, onFlush } from './api'
+import { useSettings } from './settings'
 import { EMPTY, fingerprint, loadProgress, mergeProgress, readProgress, storeProgress, type ProgressReader, type ProgressState, type SavedProgress } from './progressData'
 
 /** Learner progress. Always saved in the browser, and online too for signed-in students. */
@@ -20,12 +21,13 @@ const Ctx = createContext<ProgressApi | null>(null)
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const { user } = useAccount()
   const student = user?.role === 'student' ? user : null
-  // Teachers look through every module; what they try stays on their device.
-  return <Provider key={student?.id ?? user?.role ?? 'guest'} student={student} previewAll={user?.role === 'teacher'}>{children}</Provider>
+  // Teachers and the admin look through every module; what they try stays on their device.
+  return <Provider key={student?.id ?? user?.role ?? 'guest'} student={student} previewAll={!!user && !student}>{children}</Provider>
 }
 
 function Provider({ student, previewAll, children }: { student: { id: number; name: string } | null; previewAll: boolean; children: ReactNode }) {
   const { serverProgress, expired } = useAccount()
+  const { settings } = useSettings()
   const id = student?.id ?? null
   const [state, setState] = useState<ProgressState>(() => {
     const local = { ...loadProgress(id), previewAll }
@@ -71,7 +73,7 @@ function Provider({ student, previewAll, children }: { student: { id: number; na
   const value = useMemo<ProgressApi>(
     () => ({
       ...state,
-      ...readProgress(state),
+      ...readProgress(state, settings),
       saving: !id ? 'device' : dirty ? 'waiting' : 'saved',
       setProfile: (name, level) => setState((s) => ({ ...s, name: student?.name ?? name, level })),
       markLesson: (lesson) => setState((s) => (s.completed.includes(lesson) ? s : { ...s, completed: [...s.completed, lesson] })),
@@ -79,7 +81,7 @@ function Provider({ student, previewAll, children }: { student: { id: number; na
         setState((s) => ({ ...s, quizBest: { ...s.quizBest, [moduleId]: Math.max(score, s.quizBest[moduleId] ?? 0) } })),
       reset: () => setState((s) => ({ ...EMPTY, level: s.level, previewAll })),
     }),
-    [state, id, dirty, student, previewAll],
+    [state, settings, id, dirty, student, previewAll],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

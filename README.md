@@ -17,6 +17,7 @@ For accounts on your PC, first copy `dev.vars.example` to `.dev.vars` and fill i
 
 - **Teachers** need the `TEACHER_CODE` to sign up. They create classes, see progress, mark projects, moderate the forum and reset PINs.
 - **Students** join with a class code, a nickname and a 6-number PIN. No email or phone number is collected.
+- **The admin** is one separate account that signs in at `/admin/login` and runs the control panel (`/admin`). Teachers can't open it. The admin opens and closes the website, sign-ups, forum and exam, posts announcements, pauses modules, hides lessons, sets the pass mark, and manages teachers, classes and students. Every change is recorded. To create the account, open `/admin/login` and enter `ADMIN_CODE`; it works only while there is no admin. If both the password and the recovery code are lost, delete the row in `users` where `is_admin = 1` and create the account again.
 - Nobody can use the app without signing in. The gate is in the app itself: the lesson text is still part of the public site files and this repo, but students' data is protected on the server.
 - Work done offline is kept on the device and saved online when the connection returns.
 - Quiz scores are worked out in the browser, so they suit learning, not high-stakes exams.
@@ -28,6 +29,7 @@ npx wrangler d1 create renewable-energy          # put the id in wrangler.toml
 npx wrangler d1 migrations apply renewable-energy --remote
 npx wrangler pages secret put PEPPER --project-name renewable-energy
 npx wrangler pages secret put TEACHER_CODE --project-name renewable-energy
+npx wrangler pages secret put ADMIN_CODE --project-name renewable-energy
 npm run build
 npx wrangler pages deploy dist --project-name renewable-energy --branch main
 ```
@@ -47,16 +49,17 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 | `src/lib/progress.tsx`, `progressData.ts` | Progress, unlocking and badges, saved on the device and online |
 | `src/lib/account.tsx`, `src/pages/Login.tsx` | Signing in and out |
 | `src/pages/Teacher.tsx`, `TeacherClass.tsx` | Teacher's classes, marking and forum |
+| `src/pages/AdminLogin.tsx`, `Admin.tsx`, `src/lib/settings.tsx` | Admin sign-in, control panel, and the website settings it changes |
 | `functions/api/` | The accounts server |
 | `migrations/` | Database tables |
 
 ## Status
 
-- All 8 modules are interactive, with Junior / Middle / Senior versions, and Modules 1–7 have quiz banks (5 random questions per attempt, 70% to pass).
+- All 8 modules are interactive, with Junior / Middle / Senior versions, and Modules 1–7 have quiz banks (5 random questions per attempt, 70% to pass unless an admin changes it).
 - 3D lessons (React Three Fiber, models built in code except 3.7, which loads `public/models/wind-power-plant.glb`): 2.3 rooftop solar house, 3.1 wind turbine, 3.2 wind types, 3.3 anemometer, 3.4 site-choice landscape, 3.7 turbine to substation (bonus), 4.1 hydro dam with pumped storage, 5.3 net metering over a day, 5.4 village microgrid, 7.3 exploded solar panel. The sign-in page shows a rotating 3D island on computers.
 - Assessment: final exam (40 questions across all modules), weighted score (quizzes 30%, activities 20%, capstone 30%, final 20%), printable certificate at 70%.
 - Module 8 capstone: guided proposal, data sheet, calculator pack, printable report, peer checklist and rubric. Class students hand it in and their teacher marks it.
-- Glossary of 75 terms at `/glossary`.
+- Glossary of 76 terms on the Renewable Energy page.
 - Lessons load on demand; devices without WebGL get 2D fallbacks for the rooftop lesson and a message elsewhere.
 - Every module is unlocked for teachers.
 - Lessons marked `bonus: true` in `course.ts` don't count towards unlocking, progress or the final score.

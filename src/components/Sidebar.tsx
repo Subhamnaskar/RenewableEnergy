@@ -33,13 +33,13 @@ export default function Sidebar() {
   const { user } = useAccount()
   const p = useProgress()
   const { pathname } = useLocation()
-  const teacher = user?.role === 'teacher'
+  const role = user?.role
   const at = (...paths: string[]) => paths.some((x) => pathname === x || pathname.startsWith(x + '/'))
 
   const next = p.nextStep()
   const energy = MODULES.reduce((sum, m) => sum + p.moduleProgress(m), 0) / MODULES.length
-  const nextUrl = next.kind === 'lesson' ? `/module/${next.module.id}/lesson/${next.lesson.id}` : next.kind === 'quiz' ? `/module/${next.module.id}/quiz` : '/certificate'
-  const level = next.kind === 'finished' ? MODULES.length : next.module.id
+  const nextUrl = next.kind === 'lesson' ? `/module/${next.module.id}/lesson/${next.lesson.id}` : next.kind === 'quiz' ? `/module/${next.module.id}/quiz` : next.kind === 'waiting' ? '/course' : '/certificate'
+  const level = 'module' in next ? next.module.id : MODULES.filter(p.isModuleComplete).length || 1
 
   return (
     <div className="side-frame">
@@ -47,7 +47,9 @@ export default function Sidebar() {
       <div className="mx-3 mt-5 mb-3 border-t border-[#0d3a78]" />
 
       <nav aria-label="Main">
-        {teacher ? (
+        {role === 'admin' ? (
+          <Item to="/admin" art="shield" on={at('/admin', '/teacher')}>Control Panel</Item>
+        ) : role === 'teacher' ? (
           <Item to="/teacher" art="users" on={at('/teacher')}>My Classes</Item>
         ) : (
           <>
@@ -61,7 +63,7 @@ export default function Sidebar() {
         )}
         <Item to="/course" art="grid" on={at('/course', '/module', '/final-exam')}>Modules</Item>
         <Item to="/renewable-energy" art="leaves" on={at('/renewable-energy')}><span className="font-semibold whitespace-nowrap">Renewable Energy</span></Item>
-        <Item to="/certificate" art="bars" on={at('/certificate')}>Progress</Item>
+        {role !== 'admin' && <Item to="/certificate" art="bars" on={at('/certificate')}>Progress</Item>}
         <Item to="/profile" art="gear" on={at('/profile')}>Settings</Item>
       </nav>
 
@@ -69,7 +71,7 @@ export default function Sidebar() {
         <img src="/ui/robot.webp" alt="" className="h-10 w-10 rounded-full" />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[0.9rem] font-semibold">{user?.name}</span>
-          <span className="block truncate text-[0.64rem] tracking-tight">{teacher ? 'Teacher' : `Level ${level} • Explorer`}</span>
+          <span className="block truncate text-[0.64rem] tracking-tight">{role === 'admin' ? 'Admin' : role === 'teacher' ? 'Teacher' : `Level ${level} • Explorer`}</span>
         </span>
         {p.saving === 'waiting' && <span className="text-sun-400" title="Waiting to save online"><Icon name="wait" className="h-4 w-4" /><span className="sr-only">Waiting to save online</span></span>}
         <Icon name="right" className="h-3.5 w-3.5" />

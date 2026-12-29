@@ -7,7 +7,6 @@ import ProgressRing from '../components/ProgressRing'
 import { COURSE, MODULES } from '../data/course'
 import type { Module } from '../data/types'
 import { useAccount } from '../lib/account'
-import { PASS } from '../lib/assessment'
 import { useProgress } from '../lib/progress'
 
 /** Outline colours from the design, one per module. */
@@ -17,7 +16,7 @@ const PICTURE_LEFT = [1, 7, 8]
 
 export default function Course() {
   const p = useProgress()
-  const teacher = useAccount().user?.role === 'teacher'
+  const teacher = useAccount().user?.role !== 'student'
 
   return (
     <div className="mx-auto max-w-[88rem] px-4 py-5 lg:pr-5 lg:pl-6">
@@ -40,7 +39,7 @@ export default function Course() {
             <Art name="trophy" className="h-11 w-11" />
             <p>
               <strong className="font-semibold">After module 8: the <Link to="/final-exam" className="text-[#e6f53c] hover:underline">final exam</Link>, then your <Link to="/certificate" className="text-[#e6f53c] hover:underline">certificate</Link>.</strong>
-              <span className="block text-[0.9rem] text-[#d5e4ff]">You need a course score of {Math.round(PASS * 100)}%.</span>
+              <span className="block text-[0.9rem] text-[#d5e4ff]">You need a course score of {Math.round(p.passMark * 100)}%.</span>
             </p>
           </div>
         )}
@@ -80,7 +79,7 @@ function ModuleCard({ m }: { m: Module }) {
           {open ? (
             <span className={`${pill} border-[#3cc4ff] bg-[#04245c] px-3.5 shadow-[0_0_14px_-1px_#0a9cff]`}>{done ? 'Review Module' : value ? 'Continue' : 'Start Module'} <Icon name="arrow" className="h-4 w-4" /></span>
           ) : (
-            <span className={`${pill} border-[#25508f] bg-[#0a2148]`}><Icon name="lock" className="h-4 w-4" />Finish Module {m.id - 1} to Unlock</span>
+            <span className={`${pill} border-[#25508f] bg-[#0a2148]`}><Icon name="lock" className="h-4 w-4" />{p.lockReason(m)}</span>
           )}
         </div>
       </div>

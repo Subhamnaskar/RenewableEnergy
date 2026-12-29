@@ -11,6 +11,7 @@ import { assess, teacherMark } from '../lib/assessment'
 import { EMPTY_CAPSTONE, RUBRIC, rubricScore, type CapstoneRecord } from '../lib/capstone'
 import { useClassForum } from '../lib/classForum'
 import { readProgress, type SavedProgress } from '../lib/progressData'
+import { useSettings, type Settings } from '../lib/settings'
 
 interface Student {
   id: number
@@ -34,18 +35,20 @@ function projectStatus(c: CapstoneRecord | null) {
   return c.submittedAt > c.grade.gradedAt ? 'Handed in again' : `Marked ${pct(rubricScore(c.grade))}`
 }
 
-function summary(s: Student) {
-  const reader = readProgress(s.progress)
+function summary(s: Student, rules: Settings) {
+  const reader = readProgress(s.progress, rules)
   const final = s.progress.quizBest[FINAL_EXAM_ID]
   return { reader, a: assess(reader, teacherMark(s.capstone)), final: final === undefined ? '–' : pct(final), project: projectStatus(s.capstone) }
 }
 
 export default function TeacherClass() {
   const { classId } = useParams()
+  const { settings } = useSettings()
   const { user } = useAccount()
   const navigate = useNavigate()
   const id = Number(classId)
-  const teacher = user?.role === 'teacher'
+  const admin = user?.role === 'admin'
+  const teacher = admin || user?.role === 'teacher'
   const [data, setData] = useState<ClassData | null>(null)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<'students' | 'forum'>('students')
@@ -78,7 +81,7 @@ export default function TeacherClass() {
     const rows = [
       ['Student', 'Level', 'Modules complete', ...quizModules.map((m) => `Quiz ${m.id}`), 'Final exam', 'Project', 'Total score', 'Last active'],
       ...students.map((s) => {
-        const x = summary(s)
+        const x = summary(s, settings)
         return [s.name, s.progress.level ?? '', x.a.modulesDone, ...quizModules.map((m) => (s.progress.quizBest[m.id] === undefined ? '' : pct(s.progress.quizBest[m.id]))), x.final, x.project, pct(x.a.total), day(s.lastSeen)]
       }),
     ]
@@ -90,7 +93,7 @@ export default function TeacherClass() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 lg:px-8 lg:py-10">
-      <Link to="/teacher" className="text-sm font-bold text-leaf-700 hover:underline print:hidden">← My classes</Link>
+      <Link to={admin ? '/admin/classes' : '/teacher'} className="text-sm font-bold text-leaf-700 hover:underline print:hidden">← {admin ? 'All classes' : 'My classes'}</Link>
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <h1 className="min-w-0 text-3xl font-extrabold break-words">{c.name}</h1>
         <div className="card px-5 py-3 text-center">
@@ -135,7 +138,7 @@ export default function TeacherClass() {
                     </thead>
                     <tbody>
                       {students.map((s) => {
-                        const x = summary(s)
+                        const x = summary(s, settings)
                         const mark = x.project === 'To mark' || x.project === 'Handed in again'
                         return (
                           <tr key={s.id} className="border-t border-black/10">
@@ -161,7 +164,7 @@ export default function TeacherClass() {
                   className="btn-ghost text-red-700"
                   onClick={() => {
                     if (prompt(`This deletes the class, all ${students.length} students and their work for good. Type the class name to confirm:`)?.trim() !== c.name) return
-                    api('DELETE', `classes/${id}`).then(() => navigate('/teacher'), (e) => setError(errorText(e)))
+                    api('DELETE', `classes/${id}`).then(() => navigate(admin ? '/admin/classes' : '/teacher'), (e) => setError(errorText(e)))
                   }}
                 >
                   Delete class
@@ -177,7 +180,8 @@ export default function TeacherClass() {
 }
 
 function StudentDetail({ s, onBack, onGraded, onPin, onRemove }: { s: Student; onBack: () => void; onGraded: () => Promise<unknown>; onPin: () => void; onRemove: () => void }) {
-  const { reader, a } = summary(s)
+  const { settings } = useSettings()
+  const { reader, a } = summary(s, settings)
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2 print:hidden">

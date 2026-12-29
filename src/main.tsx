@@ -4,16 +4,19 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AccountProvider } from './lib/account'
 import { ProgressProvider } from './lib/progress'
+import { SettingsProvider } from './lib/settings'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AccountProvider>
-        <ProgressProvider>
-          <App />
-        </ProgressProvider>
-      </AccountProvider>
+      <SettingsProvider>
+        <AccountProvider>
+          <ProgressProvider>
+            <App />
+          </ProgressProvider>
+        </AccountProvider>
+      </SettingsProvider>
     </BrowserRouter>
   </StrictMode>,
 )

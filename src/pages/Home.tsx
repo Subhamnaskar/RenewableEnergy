@@ -1,6 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
 import { MODULES } from '../data/course'
-import { hasQuiz, PASS_MARK } from '../data/quizzes'
+import { hasQuiz } from '../data/quizzes'
 import { LEVELS } from '../data/types'
 import { useAccount } from '../lib/account'
 import { useAssessment } from '../lib/assessment'
@@ -12,12 +12,13 @@ import type { NextStep } from '../lib/progressData'
 function describe(next: NextStep, examTaken: boolean) {
   if (next.kind === 'lesson') return { image: `/ui/m${next.module.id}.webp`, emoji: next.module.emoji, over: `Module ${next.module.id}: ${next.module.title}`, title: next.lesson.title, detail: `${next.lesson.format}, about ${next.lesson.minutes} minutes`, to: `/module/${next.module.id}/lesson/${next.lesson.id}`, action: 'Continue' }
   if (next.kind === 'quiz') return { image: `/ui/m${next.module.id}.webp`, emoji: '📝', over: `Module ${next.module.id}: ${next.module.title}`, title: 'Take the module quiz', detail: '5 questions with hints. Pass it to unlock the next module.', to: `/module/${next.module.id}/quiz`, action: 'Start quiz' }
+  if (next.kind === 'waiting') return { emoji: '⏳', over: 'You have finished everything that is open', title: 'More lessons open later', detail: 'Look back at any lesson while you wait.', to: '/course', action: 'See my course' }
   if (!examTaken) return { emoji: '🏁', over: 'All modules complete', title: 'Take the final exam', detail: '40 questions from the whole course.', to: '/final-exam', action: 'Go to the exam' }
   return { emoji: '🎓', over: 'You have finished the course', title: 'See your scores', detail: 'Check your marks and your certificate.', to: '/certificate', action: 'See scores' }
 }
 
 export default function Home() {
-  return useAccount().user?.role === 'teacher' ? <Navigate to="/teacher" replace /> : <Dashboard />
+  return useAccount().user?.role !== 'student' ? <Navigate to="/" replace /> : <Dashboard />
 }
 
 function Dashboard() {
@@ -29,7 +30,7 @@ function Dashboard() {
   const lessons = MODULES.flatMap((m) => p.lessonsFor(m)).filter((l) => !l.bonus)
   const lessonsDone = lessons.filter((l) => p.isLessonDone(l.id)).length
   const quizzes = MODULES.filter((m) => hasQuiz(m.id))
-  const quizzesPassed = quizzes.filter((m) => (p.quizBest[m.id] ?? 0) >= PASS_MARK).length
+  const quizzesPassed = quizzes.filter((m) => (p.quizBest[m.id] ?? 0) >= p.passMark).length
   const open = (id: number) => p.isModuleUnlocked(MODULES[id - 1])
 
   const project = capstone?.grade
@@ -87,12 +88,12 @@ function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card p-5">
           <h2 className="text-xl font-bold">🏆 My project</h2>
-          <p className="mt-1 text-muted">{open(8) ? project.text : 'Opens when you finish module 7.'}</p>
+          <p className="mt-1 text-muted">{open(8) ? project.text : `${p.lockReason(MODULES[7])}.`}</p>
           {open(8) && <Link to={project.to} className="btn-ghost mt-4">{project.action}</Link>}
         </section>
         <section className="card p-5">
           <h2 className="text-xl font-bold">💬 Class forum</h2>
-          <p className="mt-1 text-muted">{open(7) ? 'Debate rooftop solar with your classmates.' : 'Opens when you finish module 6.'}</p>
+          <p className="mt-1 text-muted">{open(7) ? 'Debate rooftop solar with your classmates.' : `${p.lockReason(MODULES[6])}.`}</p>
           {open(7) && <Link to="/module/7/lesson/7.5" className="btn-ghost mt-4">Open the forum</Link>}
         </section>
       </div>

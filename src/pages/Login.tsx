@@ -1,14 +1,15 @@
 import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import LevelPicker from '../components/LevelPicker'
 import { Brand } from '../components/Sidebar'
 import StoryScene from '../components/StoryScene'
 import { COURSE } from '../data/course'
 import type { Level } from '../data/types'
-import { useAccount } from '../lib/account'
+import { useAccount, type AccountUser } from '../lib/account'
 import { errorText } from '../lib/api'
 import { loadCapstone } from '../lib/capstone'
 import { useProgress } from '../lib/progress'
+import { useSettings } from '../lib/settings'
 
 // Only computers show the 3D island, so phones never download the 3D engine here.
 const EnergyIsland = lazy(() => import('../three/EnergyIsland'))
@@ -24,7 +25,7 @@ const TITLES: Record<Mode, string> = {
   reset: 'Choose a new password',
 }
 
-function Field({ label, hint, ...input }: { label: string; hint?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ label, hint, ...input }: { label: string; hint?: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block">
       <span className="font-bold">{label}</span>
@@ -34,15 +35,16 @@ function Field({ label, hint, ...input }: { label: string; hint?: ReactNode } & 
   )
 }
 
-/** Where to go after signing in. Teacher pages are no use to students, so they start at the dashboard. */
-function landing(role: 'teacher' | 'student', from?: string) {
-  if (role === 'teacher') return from && from !== '/' ? from : '/teacher'
-  return from && from !== '/' && !from.startsWith('/teacher') ? from : '/'
+/** Where to go after signing in: the page they asked for, unless it belongs to someone else. */
+function landing(role: AccountUser['role'], from?: string) {
+  const closed = { admin: [], teacher: ['/admin'], student: ['/admin', '/teacher'] }[role]
+  return from && !closed.some((x) => from.startsWith(x)) ? from : '/'
 }
 
 export default function Login() {
   const { user, enter, notice, recoveryCode, recoverySaved } = useAccount()
   const p = useProgress()
+  const { settings } = useSettings()
   const from = (useLocation().state as { from?: string } | null)?.from
   const [mode, setMode] = useState<Mode>('student')
   const [level, setLevel] = useState<Level | null>(p.level)
@@ -106,6 +108,7 @@ export default function Login() {
         <button className={`flex-1 ${student ? 'btn-ghost' : 'btn-primary'}`} aria-pressed={!student} onClick={() => go('teacher')}>🧑‍🏫 Teacher</button>
       </div>
       <h1 className="text-3xl font-extrabold">{TITLES[mode]}</h1>
+      {student && settings.closed && <p className="rounded-xl bg-sun-100 p-3 font-bold">{settings.closedMessage || 'The website is closed for students right now. Please come back later.'}</p>}
       {notice && <p className="rounded-xl bg-sun-100 p-3 font-bold">{notice}</p>}
 
       <form key={mode} className="card space-y-4 p-6" onSubmit={submit}>
@@ -143,13 +146,14 @@ export default function Login() {
       </form>
 
       <div className="flex flex-wrap gap-x-5 gap-y-2 font-bold text-leaf-700">
-        {mode === 'student' && <button className="hover:underline" onClick={() => go('join')}>First time? Join your class →</button>}
+        {mode === 'student' && settings.studentJoin && <button className="hover:underline" onClick={() => go('join')}>First time? Join your class →</button>}
         {mode === 'join' && <button className="hover:underline" onClick={() => go('student')}>Already joined? Sign in →</button>}
-        {mode === 'teacher' && <button className="hover:underline" onClick={() => go('signup')}>New teacher account →</button>}
+        {mode === 'teacher' && settings.teacherSignup && <button className="hover:underline" onClick={() => go('signup')}>New teacher account →</button>}
         {mode === 'teacher' && <button className="hover:underline" onClick={() => go('reset')}>Forgot password?</button>}
         {(mode === 'signup' || mode === 'reset') && <button className="hover:underline" onClick={() => go('teacher')}>← Back to teacher sign in</button>}
       </div>
       {student && <p className="text-sm text-muted">No class code? Ask your teacher for one. You need it to use this website.</p>}
+      <p className="text-sm"><Link to="/admin/login" className="text-muted hover:underline">Admin sign in</Link></p>
       </main>
     </div>
   )

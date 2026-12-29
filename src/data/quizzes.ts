@@ -333,7 +333,6 @@ const BANKS: Record<number, Question[]> = {
 }
 
 export const QUIZ_LENGTH = 5
-export const PASS_MARK = 0.7
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr]

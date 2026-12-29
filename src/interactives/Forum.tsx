@@ -12,7 +12,7 @@ export default function Forum(props: InteractiveProps) {
   ) : (
     <div className="space-y-4">
       <Task level={props.level} posts={[]} />
-      <p className="card p-5">Students post and reply here with their class. To read and reply yourself, open one of <Link to="/teacher" className="font-bold text-leaf-700 hover:underline">your classes</Link> and choose <strong>Forum</strong>.</p>
+      <p className="card p-5">Students post and reply here with their class. To read and reply yourself, open one of <Link to={user?.role === 'admin' ? '/admin/classes' : '/teacher'} className="font-bold text-leaf-700 hover:underline">{user?.role === 'admin' ? 'the classes' : 'your classes'}</Link> and choose <strong>Forum</strong>.</p>
     </div>
   )
 }
@@ -33,7 +33,7 @@ function ClassForum({ level, className }: InteractiveProps & { className: string
         !f.error && <p className="text-muted">Opening the class forum…</p>
       ) : (
         <>
-          {f.data.open ? <Composer level={level} onPost={f.post} /> : <p className="rounded-xl bg-sun-100 p-3 font-bold">Your teacher has closed the forum. You can still read it.</p>}
+          {f.data.open ? <Composer level={level} onPost={f.post} /> : <p className="rounded-xl bg-sun-100 p-3 font-bold">The forum is closed right now. You can still read it.</p>}
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xl font-bold">{className}</h2>
             <button className="btn-ghost text-sm" onClick={() => void f.reload()}>↻ Refresh</button>

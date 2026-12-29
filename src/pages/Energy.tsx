@@ -59,7 +59,7 @@ export default function Energy() {
         <Stat art="book" size="h-[3.2rem] w-[3.2rem]" value={`${Math.floor(TERMS.length / 10) * 10}+`} label="Total Terms" from="#12b8ff" to="#1a6fe0" indent />
         <Stat art="check" value={learned} label="Learned Terms" from="#2fe07a" to="#1a8f8a"><Ring value={learned / TERMS.length} /></Stat>
         <Stat art="clock" value={`${(minutes / 60).toFixed(1)}h`} label="Learning Time" from="#f0b429" to="#1a86ff" indent />
-        <Stat art="star" value={<>{average === null ? '–' : `${average}%`}{average !== null && average >= 70 && <span className="ml-3 inline-block align-top text-[#2fe85a]" title="Above the pass mark"><Icon name="up" className="h-5 w-5" /></span>}</>} label="Avg. Score" from="#3fe0a0" to="#1ac8ff">
+        <Stat art="star" value={<>{average === null ? '–' : `${average}%`}{average !== null && average >= p.passMark * 100 && <span className="ml-3 inline-block align-top text-[#2fe85a]" title="Above the pass mark"><Icon name="up" className="h-5 w-5" /></span>}</>} label="Avg. Score" from="#3fe0a0" to="#1ac8ff">
           <span className="absolute right-4 bottom-4 hidden items-end gap-1 lg:flex" aria-hidden>
             {bars.map((b, i) => <span key={i} className="w-2.5 rounded-[2px] bg-gradient-to-b from-[#35bdff] to-[#0a6fe0]" style={{ height: `${0.7 + b * (1.2 + i * 0.35)}rem`, opacity: b ? 1 : 0.35 }} />)}
           </span>
@@ -88,12 +88,12 @@ export default function Energy() {
                   <h3 className="flex items-center gap-2 text-[0.95rem] font-semibold whitespace-nowrap xl:gap-2.5 xl:text-[1.02rem]"><Art name={c.art} className="h-[1.4rem] w-[1.4rem]" />{c.title}</h3>
                   <p className="mt-2 mr-8 max-w-[8rem] text-[0.88rem] xl:mr-0 leading-tight text-[#dbe8ff]">{c.text}</p>
                   <span className="absolute right-2.5 bottom-6 grid h-8 w-8 place-items-center rounded-full border-[1.5px] border-[#1a9cff] bg-[#062a6b]"><Icon name={isOpen(c.module) ? 'arrow' : 'lock'} className="h-4 w-4" /></span>
-                  {!isOpen(c.module) && <span className="sr-only">Locked. Finish module {c.module - 1} first.</span>}
+                  {!isOpen(c.module) && <span className="sr-only">Locked. {p.lockReason(MODULES[c.module - 1])}.</span>}
                 </div>
               </>
             )
             const box = 'glow-card block h-full overflow-hidden'
-            return <li key={c.title}>{isOpen(c.module) ? <Link to={`/module/${c.module}`} className={`${box} transition hover:brightness-115`} style={glow(c.from, c.to)}>{card}</Link> : <div className={box} style={glow(c.from, c.to)} title={`Finish module ${c.module - 1} to open this`}>{card}</div>}</li>
+            return <li key={c.title}>{isOpen(c.module) ? <Link to={`/module/${c.module}`} className={`${box} transition hover:brightness-115`} style={glow(c.from, c.to)}>{card}</Link> : <div className={box} style={glow(c.from, c.to)} title={p.lockReason(MODULES[c.module - 1])}>{card}</div>}</li>
           })}
         </ul>
       </section>
@@ -143,7 +143,7 @@ export default function Energy() {
               <h2 id="term" className="text-2xl font-bold">{shown.title}</h2>
               <Tag term={shown} />
               <p className="text-lg">{shown.def}</p>
-              <p className="text-sm text-muted">Taught in module {shown.module}: {getModule(shown.module)?.title}{!isOpen(shown.module) && '. Opens when you finish the module before it.'}</p>
+              <p className="text-sm text-muted">Taught in module {shown.module}: {getModule(shown.module)?.title}{!isOpen(shown.module) && `. ${p.lockReason(MODULES[shown.module - 1])}.`}</p>
               <div className="flex flex-wrap gap-3 pt-1">
                 {isOpen(shown.module) && <Link to={`/module/${shown.module}`} className="btn-primary">Open the module</Link>}
                 <button className="btn-ghost" onClick={() => details.current?.close()}>Close</button>

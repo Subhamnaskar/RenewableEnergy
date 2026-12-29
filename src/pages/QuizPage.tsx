@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getModule } from '../data/course'
-import { drawQuiz, hasQuiz, PASS_MARK, shuffle } from '../data/quizzes'
+import { drawQuiz, hasQuiz, shuffle } from '../data/quizzes'
 import type { Question } from '../data/types'
 import { useProgress } from '../lib/progress'
 
@@ -49,7 +49,7 @@ export default function QuizPage() {
 
   if (finished) {
     const correct = firstTry.filter(Boolean).length
-    const passed = correct / questions.length >= PASS_MARK
+    const passed = correct / questions.length >= p.passMark
     return (
       <div className="mx-auto max-w-xl px-4 py-12 text-center">
         <div className="pop text-7xl">{passed ? '🏆' : '🌱'}</div>
@@ -60,7 +60,7 @@ export default function QuizPage() {
         <p className="mt-2 text-muted">
           {passed
             ? `Module ${m.id} quiz passed. Keep exploring!`
-            : `You need ${Math.ceil(PASS_MARK * questions.length)} to pass. Have another go, the questions change each time.`}
+            : `You need ${Math.ceil(p.passMark * questions.length)} to pass. Have another go, the questions change each time.`}
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <button className="btn-ghost" onClick={restart}>Try again</button>

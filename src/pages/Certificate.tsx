@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { COURSE, MODULES } from '../data/course'
 import { LEVELS } from '../data/types'
-import { PASS, useAssessment } from '../lib/assessment'
+import { useAssessment } from '../lib/assessment'
 import { useProgress } from '../lib/progress'
 
 export default function Certificate() {
@@ -14,7 +14,7 @@ export default function Certificate() {
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 lg:px-8 lg:py-10">
       <div className="print:hidden">
         <h1 className="text-3xl font-extrabold">My scores and certificate</h1>
-        <p className="text-muted">A weighted score of {Math.round(PASS * 100)}% or more, with every module complete and the final exam taken, earns the certificate.</p>
+        <p className="text-muted">A weighted score of {Math.round(p.passMark * 100)}% or more, with every module complete and the final exam taken, earns the certificate.</p>
       </div>
 
       <div className="card p-5 print:hidden">
@@ -33,7 +33,7 @@ export default function Certificate() {
             <span className={`chip py-1 ${a.allModules ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.allModules ? '✓' : '○'} Modules {a.modulesDone}/8</span>
             <span className={`chip py-1 ${a.finalTaken ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.finalTaken ? '✓' : '○'} Final exam</span>
             {a.projectBy === 'teacher' && <span className={`chip py-1 ${a.projectMarked ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.projectMarked ? '✓' : '○'} Project marked</span>}
-            <span className={`chip py-1 ${a.total >= PASS ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.total >= PASS ? '✓' : '○'} {Math.round(PASS * 100)}% score</span>
+            <span className={`chip py-1 ${a.total >= p.passMark ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.total >= p.passMark ? '✓' : '○'} {Math.round(p.passMark * 100)}% score</span>
           </div>
         </div>
       </div>

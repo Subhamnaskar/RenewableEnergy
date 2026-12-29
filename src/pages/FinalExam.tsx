@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { MODULES } from '../data/course'
 import { drawFinal, FINAL_EXAM_ID } from '../data/quizzes'
 import { useProgress } from '../lib/progress'
+import { useSettings } from '../lib/settings'
 import { QuestionBody } from './QuizPage'
 
 export default function FinalExam() {
   const p = useProgress()
+  const { settings } = useSettings()
   const [started, setStarted] = useState(false)
   const [round, setRound] = useState(0)
   const questions = useMemo(() => drawFinal(p.level!), [p.level, round])
@@ -37,7 +39,9 @@ export default function FinalExam() {
         <h1 className="mt-3 text-4xl font-extrabold">Final exam</h1>
         <p className="mt-2 text-lg">{questions.length} questions from all the modules. No hints this time. Do your best!</p>
         {best !== undefined && <p className="mt-2 font-bold">Your best so far: {Math.round(best * 100)}%</p>}
-        {ready ? (
+        {!settings.finalExam && !p.previewAll ? (
+          <p className="mt-6 rounded-xl bg-sun-100 p-4 font-bold">The final exam is closed right now. Your teacher will tell you when it opens.</p>
+        ) : ready ? (
           <button className="btn-primary mt-6 text-lg" onClick={() => setStarted(true)}>Start the exam</button>
         ) : (
           <p className="mt-6 rounded-xl bg-sun-100 p-4 font-bold">Finish all 8 modules first ({modulesDone}/8 done).</p>
@@ -56,7 +60,7 @@ export default function FinalExam() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10">
         <div className="text-center">
-          <div className="pop text-7xl">{correct / questions.length >= 0.7 ? '🏆' : '🌱'}</div>
+          <div className="pop text-7xl">{correct / questions.length >= p.passMark ? '🏆' : '🌱'}</div>
           <h1 className="mt-3 text-4xl font-extrabold">{correct} / {questions.length}</h1>
           <p className="text-lg">{Math.round((correct / questions.length) * 100)}% on the final exam</p>
         </div>

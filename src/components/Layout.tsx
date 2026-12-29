@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useAccount } from '../lib/account'
+import { useAccount, type AccountUser } from '../lib/account'
+import { useSettings } from '../lib/settings'
 import { ArtColours } from './Art'
 import Icon, { type IconName } from './Icon'
 import Sidebar, { Brand } from './Sidebar'
 
-const TABS: Record<'student' | 'teacher', { to: string; icon: IconName; label: string }[]> = {
+const TABS: Record<AccountUser['role'], { to: string; icon: IconName; label: string }[]> = {
   student: [
     { to: '/renewable-energy', icon: 'home', label: 'Home' },
     { to: '/course', icon: 'path', label: 'Modules' },
@@ -16,12 +17,19 @@ const TABS: Record<'student' | 'teacher', { to: string; icon: IconName; label: s
     { to: '/course', icon: 'path', label: 'Modules' },
     { to: '/renewable-energy', icon: 'words', label: 'Glossary' },
   ],
+  admin: [
+    { to: '/admin', icon: 'users', label: 'Control panel' },
+    { to: '/course', icon: 'path', label: 'Modules' },
+    { to: '/renewable-energy', icon: 'words', label: 'Glossary' },
+  ],
 }
 
 /** App frame: sidebar on computers; bottom tabs and a slide-in menu on phones and tablets. */
 export default function Layout() {
   const { user } = useAccount()
   const { pathname } = useLocation()
+  const { settings } = useSettings()
+  const [read, setRead] = useState('')
   const menu = useRef<HTMLDialogElement>(null)
   const closeMenu = () => menu.current?.close()
 
@@ -56,6 +64,13 @@ export default function Layout() {
       </header>
 
       <main id="content" tabIndex={-1} className="min-w-0 pb-24 outline-none lg:min-h-dvh lg:pb-8 print:pb-0">
+        {settings.announcement && settings.announcement !== read && (settings.audience === 'all' || settings.audience === `${user.role}s`) && (
+          <div role="status" className="mx-4 mt-4 flex items-start gap-3 rounded-2xl border-[1.5px] border-[#e59a1c] bg-[#1b1408] px-4 py-3 lg:mr-5 lg:ml-6 print:hidden">
+            <span aria-hidden>📢</span>
+            <p className="min-w-0 flex-1 break-words whitespace-pre-wrap">{settings.announcement}</p>
+            <button className="-my-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-black/10" aria-label="Hide this message" onClick={() => setRead(settings.announcement)}><Icon name="close" className="h-4 w-4" /></button>
+          </div>
+        )}
         <Outlet />
       </main>
 

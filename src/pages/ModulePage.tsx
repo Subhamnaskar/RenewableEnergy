@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getModule } from '../data/course'
-import { hasQuiz, PASS_MARK, QUIZ_LENGTH } from '../data/quizzes'
+import { hasQuiz, QUIZ_LENGTH } from '../data/quizzes'
 import { pick } from '../data/types'
 import { useProgress } from '../lib/progress'
 import FunFact from '../components/FunFact'
@@ -94,7 +94,7 @@ export default function ModulePage() {
                   <p className="text-sm text-muted">{m.quizInfo}</p>
                 </div>
                 {best !== undefined && (
-                  <span className={`chip ${best >= PASS_MARK ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>
+                  <span className={`chip ${best >= p.passMark ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>
                     Best: {Math.round(best * QUIZ_LENGTH)}/{QUIZ_LENGTH}
                   </span>
                 )}
