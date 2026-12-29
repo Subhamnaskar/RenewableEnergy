@@ -2,180 +2,251 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { StorySceneId } from '../data/types'
 
 /** Looping SVG animation. `b` starts it part-way through, so repeated items are staggered. */
-function A({ a, v, d, b = 0 }: { a: string; v: string; d: number; b?: number }) {
-  return <animate attributeName={a} values={v} dur={`${d}s`} begin={`${-b}s`} repeatCount="indefinite" />
-}
-function Spin({ x, y, d }: { x: number; y: number; d: number }) {
-  return <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${y}`} to={`360 ${x} ${y}`} dur={`${d}s`} repeatCount="indefinite" />
-}
-const T = ({ x, y, children, size = 16, fill = '#e6f1ff' }: { x: number; y: number; children: ReactNode; size?: number; fill?: string }) => (
-  <text x={x} y={y} textAnchor="middle" fontSize={size} fontWeight="700" fill={fill}>{children}</text>
-)
-const Ground = ({ fill = '#2f7d4f' }: { fill?: string }) => <rect y="255" width="560" height="60" fill={fill} />
-
-function Sun({ x, y, r = 34 }: { x: number; y: number; r?: number }) {
-  return (
-    <g>
-      <circle cx={x} cy={y} r={r * 1.5} fill="#fbbf24" opacity="0.2"><A a="r" v={`${r * 1.3};${r * 1.8};${r * 1.3}`} d={4} /></circle>
-      <g stroke="#fbbf24" strokeWidth="4" strokeLinecap="round">
-        {Array.from({ length: 10 }, (_, k) => {
-          const t = (k * Math.PI) / 5
-          return <line key={k} x1={x + Math.cos(t) * r * 1.2} y1={y + Math.sin(t) * r * 1.2} x2={x + Math.cos(t) * r * 1.5} y2={y + Math.sin(t) * r * 1.5} />
-        })}
-        <Spin x={x} y={y} d={24} />
-      </g>
-      <circle cx={x} cy={y} r={r} fill="#fcd34d" />
-    </g>
-  )
+function A({ a, v, d, b = 0, t }: { a: string; v: string; d: number; b?: number; t?: string }) {
+  return <animate attributeName={a} values={v} keyTimes={t} dur={`${d}s`} begin={`${-b}s`} repeatCount="indefinite" />
 }
 
-/** Dots travelling along a line, for light, heat or gas. */
-function Ray({ x1, y1, x2, y2, color, n = 4, d = 2.5, r = 4 }: { x1: number; y1: number; x2: number; y2: number; color: string; n?: number; d?: number; r?: number }) {
-  return (
-    <g>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="2" opacity="0.35" />
-      {Array.from({ length: n }, (_, k) => (
-        <circle key={k} cx={x1} cy={y1} r={r} fill={color}>
-          <A a="cx" v={`${x1};${x2}`} d={d} b={(k * d) / n} />
-          <A a="cy" v={`${y1};${y2}`} d={d} b={(k * d) / n} />
-        </circle>
-      ))}
-    </g>
-  )
-}
-
-function Smoke({ x, y }: { x: number; y: number }) {
+/** Glowing dots that travel along a path: light, heat or water. */
+function Flow({ path, color = '#ffe75e', n = 4, d = 2.4, r = 2.4 }: { path: string; color?: string; n?: number; d?: number; r?: number }) {
   return (
     <>
-      {[0, 1, 2, 3, 4].map((k) => (
-        <circle key={k} cx={x} cy={y} r="8" fill="#94a3b8" opacity="0.5">
-          <A a="cy" v={`${y};${y - 120}`} d={5} b={k} />
-          <A a="cx" v={`${x};${x + 60}`} d={5} b={k} />
-          <A a="r" v="8;30" d={5} b={k} />
-          <A a="opacity" v="0.75;0" d={5} b={k} />
-        </circle>
+      {Array.from({ length: n }, (_, k) => (
+        <g key={k} opacity="0">
+          <circle r={r * 2.2} fill={color} opacity="0.3" />
+          <circle r={r} fill={color} />
+          <circle r={r * 0.45} fill="#fff" />
+          <animateMotion path={path} dur={`${d}s`} begin={`${(-k * d) / n}s`} repeatCount="indefinite" />
+          <A a="opacity" v="0;1;1;0" t="0;0.12;0.85;1" d={d} b={(k * d) / n} />
+        </g>
       ))}
     </>
   )
 }
 
-function Turbine({ x, y, h = 120, d = 4 }: { x: number; y: number; h?: number; d?: number }) {
-  return (
-    <g>
-      <path d={`M${x - 4} ${y} L${x - 2} ${y - h} L${x + 2} ${y - h} L${x + 4} ${y} Z`} fill="#e2e8f0" />
-      <g>
-        {[0, 120, 240].map((r) => <path key={r} d={`M${x} ${y - h} l-5 -14 l5 -${h * 0.42} l4 ${h * 0.42} Z`} fill="#fff" transform={`rotate(${r} ${x} ${y - h})`} />)}
-        <Spin x={x} y={y - h} d={d} />
-      </g>
-      <circle cx={x} cy={y - h} r="5" fill="#94a3b8" />
-    </g>
-  )
-}
-
-const Panel = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <path d="M0 40 L20 0 L110 0 L90 40 Z" fill="#1d5f9c" stroke="#9cc9f0" strokeWidth="2" />
-    <path d="M10 20 H100 M42 0 L22 40 M65 0 L45 40 M88 0 L68 40" stroke="#9cc9f0" strokeWidth="1" />
-    <path d="M45 40 V62" stroke="#94a3b8" strokeWidth="5" />
-  </g>
+/** A soft pulsing glow over a sun. */
+const Glow = ({ x, y, r, d = 3 }: { x: number; y: number; r: number; d?: number }) => (
+  <circle cx={x} cy={y} r={r} fill="url(#story-glow)"><A a="r" v={`${r};${r * 1.35};${r}`} d={d} /><A a="opacity" v="0.25;0.85;0.25" d={d} /></circle>
 )
 
-function Factory({ x, y }: { x: number; y: number }) {
+function Smoke({ x, y, n = 6, size = 1, to = 48, rise = 62, d = 6 }: { x: number; y: number; n?: number; size?: number; to?: number; rise?: number; d?: number }) {
   return (
-    <g>
-      <Smoke x={x + 25} y={y - 105} />
-      <Smoke x={x + 65} y={y - 85} />
-      <rect x={x + 15} y={y - 105} width="20" height="105" fill="#7c4a3a" />
-      <rect x={x + 55} y={y - 85} width="20" height="85" fill="#7c4a3a" />
-      <rect x={x} y={y - 50} width="130" height="50" fill="#57534e" />
-      {[0, 1, 2, 3].map((k) => <rect key={k} x={x + 12 + k * 29} y={y - 35} width="16" height="14" fill="#fcd34d" />)}
+    <>
+      {Array.from({ length: n }, (_, k) => {
+        const b = (k * d) / n
+        return (
+          <circle key={k} r="0" fill="url(#story-puff)">
+            <A a="cx" v={`${x};${x + to * 0.3};${x + to}`} d={d} b={b} />
+            <A a="cy" v={`${y};${y - rise * 0.6};${y - rise}`} d={d} b={b} />
+            <A a="r" v={`${5 * size};${13 * size};${22 * size}`} d={d} b={b} />
+            <A a="opacity" v="0;0.95;0.6;0" d={d} b={b} />
+          </circle>
+        )
+      })}
+    </>
+  )
+}
+
+/** Turbine blades, drawn over the tower in the picture. */
+function Rotor({ x, y, r, d }: { x: number; y: number; r: number; d: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <g>
+        {[0, 120, 240].map((a) => (
+          <path key={a} transform={`rotate(${a})`} d={`M${-r * 0.03} 0 L${-r * 0.085} ${-r * 0.28} L0 ${-r} L${r * 0.05} ${-r * 0.25} L${r * 0.04} 0 Z`} fill="#f8fbff" stroke="#a9bdd6" strokeWidth="0.4" />
+        ))}
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${d}s`} repeatCount="indefinite" />
+      </g>
+      <circle r={r * 0.09} fill="#e2eaf4" stroke="#8fa3bd" strokeWidth="0.5" />
     </g>
   )
 }
 
-function Plant({ x, y }: { x: number; y: number }) {
+/** Light sliding over a solar panel. `points` is the panel's outline. */
+function Shine({ id, points, x0, x1, y0, y1, d = 4 }: { id: string; points: string; x0: number; x1: number; y0: number; y1: number; d?: number }) {
+  const w = (x1 - x0) * 0.22
   return (
-    <g>
-      <path d={`M${x} ${y} V${y - 95}`} stroke="#4ade80" strokeWidth="6" strokeLinecap="round" />
-      {[25, 50, 75].map((h, k) => (
-        <g key={h} fill="#22c55e">
-          <ellipse cx={x - 22} cy={y - h} rx="22" ry="9" transform={`rotate(20 ${x - 22} ${y - h})`} />
-          <ellipse cx={x + 22} cy={y - h - 8} rx={22 - k * 2} ry="9" transform={`rotate(-20 ${x + 22} ${y - h - 8})`} />
-        </g>
-      ))}
-      <circle cx={x} cy={y - 100} r="12" fill="#f472b6"><A a="r" v="10;14;10" d={3} /></circle>
-    </g>
+    <>
+      <clipPath id={`story-${id}`}><polygon points={points} /></clipPath>
+      <g clipPath={`url(#story-${id})`}>
+        <path d={`M0 ${y1} l${w} 0 l${(y1 - y0) * 0.5} ${y0 - y1} l${-w} 0 Z`} fill="#dff3ff" opacity="0.45">
+          <animateTransform attributeName="transform" type="translate" values={`${x0 - w * 3} 0;${x1 + w} 0;${x1 + w} 0`} keyTimes="0;0.6;1" dur={`${d}s`} repeatCount="indefinite" />
+        </path>
+      </g>
+    </>
   )
 }
 
-const SCENES: Record<StorySceneId, { alt: string; art: ReactNode }> = {
+const Label = ({ x, y, children, fill = '#fff', size = 13 }: { x: number; y: number; children: ReactNode; fill?: string; size?: number }) => (
+  <text x={x} y={y} textAnchor="middle" fontSize={size} fontWeight="700" fill={fill}>{children}</text>
+)
+
+interface Scene {
+  /** What the picture shows, for people using a screen reader. */
+  alt: string
+  /** Where the picture was in the original sheet: x, y, width, height. Positions in `move` use the same numbers. */
+  box: [number, number, number, number]
+  move: ReactNode
+}
+
+const X = [18, 433, 852, 1271]
+const W = [383, 387, 388, 383]
+const box = (col: number, y: number, h: number): Scene['box'] => [X[col], y, W[col], h]
+
+const SCENES: Record<StorySceneId, Scene> = {
   smoke: {
-    alt: 'A coal power station and a car sending smoke into the air above a town',
-    art: <><Ground fill="#3f4a3f" /><Factory x={70} y={255} /><rect x="330" y="205" width="60" height="50" fill="#cbd5e1" /><path d="M322 205 L360 175 L398 205 Z" fill="#c2603d" /><rect x="430" y="185" width="70" height="70" fill="#94a3b8" /><g><rect x="250" y="262" width="60" height="16" rx="6" fill="#38bdf8" /><circle cx="264" cy="280" r="7" fill="#0f172a" /><circle cx="296" cy="280" r="7" fill="#0f172a" /></g><Smoke x={246} y={262} /></>,
+    alt: 'A coal power station with smoke pouring from its chimneys, a heap of coal and a car',
+    box: box(0, 20, 238),
+    move: <><Smoke x={126} y={126} /><Smoke x={195} y={130} size={0.85} rise={58} /><Smoke x={299} y={150} n={4} size={0.8} to={26} rise={42} d={7} /></>,
   },
   blanket: {
-    alt: 'Earth inside a layer of greenhouse gas; sunlight comes in and some heat is sent back down',
-    art: <><Sun x={60} y={60} r={28} /><circle cx="330" cy="175" r="112" fill="#f97316" opacity="0.2"><A a="opacity" v="0.12;0.35;0.12" d={5} /></circle><circle cx="330" cy="175" r="110" fill="none" stroke="#fdba74" strokeWidth="6" strokeDasharray="4 8" /><circle cx="330" cy="175" r="66" fill="#2563eb" /><path d="M295 140 q25 -22 45 0 q-4 26 -22 30 q-24 -6 -23 -30 M340 180 q30 -10 38 10 q-12 30 -28 28 Z" fill="#22c55e" /><Ray x1={95} y1={75} x2={272} y2={150} color="#fde047" /><Ray x1={385} y1={140} x2={425} y2={118} color="#fb7185" n={2} d={2} /><Ray x1={425} y1={122} x2={392} y2={170} color="#fb7185" n={2} d={2} /><T x={480} y={110} size={14}>CO₂ keeps</T><T x={480} y={128} size={14}>some heat in</T></>,
+    alt: 'Sunlight reaches Earth, and a glowing layer of gas keeps some of the heat in. Label: CO₂ keeps some heat in',
+    box: box(1, 20, 238),
+    move: (
+      <>
+        <Glow x={468} y={92} r={30} />
+        <circle cx="650" cy="158" r="99" fill="none" stroke="#ff7a3c" strokeWidth="8"><A a="opacity" v="0.05;0.55;0.05" d={3.5} /></circle>
+        <Flow path="M496 104 L574 128" /><Flow path="M492 116 L562 156" d={2.7} /><Flow path="M482 124 L570 200" d={3} />
+        {/* Heat leaves the ground, meets the gas and comes back. */}
+        {[[728, 200, 744, 212, 716, 224], [708, 228, 719, 242, 690, 243], [600, 232, 588, 243, 618, 243]].map(([a, b, c, d, e, f]) => <Flow key={a} path={`M${a} ${b} L${c} ${d} L${e} ${f}`} color="#ff5a4a" n={2} d={2.6} />)}
+      </>
+    ),
   },
   effects: {
-    alt: 'A rising thermometer, a melting glacier and heavy rain',
-    art: <><Ground fill="#1e4f7a" /><rect x="82" y="60" width="22" height="140" rx="11" fill="#e2e8f0" /><circle cx="93" cy="210" r="22" fill="#ef4444" /><rect x="88" y="120" width="10" height="90" fill="#ef4444"><A a="y" v="170;80;170" d={7} /><A a="height" v="40;130;40" d={7} /></rect><path d="M190 255 L255 110 L300 170 L330 135 L385 255 Z" fill="#dbeafe" /><path d="M255 110 L275 137 L245 150 L232 160 Z" fill="#fff" />{[230, 280, 340].map((x, k) => <circle key={x} cx={x} cy="225" r="5" fill="#7dd3fc"><A a="cy" v="195;256" d={2} b={k * 0.6} /></circle>)}<g fill="#94a3b8"><circle cx="440" cy="85" r="26" /><circle cx="472" cy="75" r="32" /><circle cx="505" cy="88" r="24" /></g>{[430, 455, 480, 505].map((x, k) => <line key={x} x1={x} x2={x - 5} y1="120" y2="138" stroke="#38bdf8" strokeWidth="4"><A a="y1" v="115;235" d={1.2} b={k * 0.3} /><A a="y2" v="133;253" d={1.2} b={k * 0.3} /></line>)}<T x={93} y={48} size={14}>Hotter</T><T x={280} y={95} size={14}>Melting ice</T><T x={470} y={35} size={14}>Changing rain</T></>,
+    alt: 'A thermometer showing rising heat, melting ice with a polar bear, and a rain cloud',
+    box: box(2, 20, 238),
+    move: (
+      <>
+        <rect x="904.5" y="84" width="13" height="0" fill="#d7e6f5"><A a="height" v="66;12;12;66" t="0;0.6;0.8;1" d={7} /></rect>
+        <circle cx="911" cy="211" r="22" fill="#ff5a4a" opacity="0"><A a="opacity" v="0;0.45;0.45;0" t="0;0.6;0.8;1" d={7} /></circle>
+        {[[952, 188], [982, 172], [1012, 180], [1046, 186], [1088, 194]].map(([x, y], k) => <ellipse key={x} cx={x} cy={y} rx="1.8" ry="2.8" fill="#bdf0ff" stroke="#4db8ea" strokeWidth="0.5"><A a="cy" v={`${y};${y};216`} t="0;0.3;1" d={2.2} b={k * 0.47} /><A a="opacity" v="0;1;0.9;0" d={2.2} b={k * 0.47} /></ellipse>)}
+        {[1164, 1176, 1189, 1202, 1214].map((x, k) => <path key={x} d={`M${x} 124 l-3 10`} stroke="#7fd4ff" strokeWidth="1.8" strokeLinecap="round"><animateTransform attributeName="transform" type="translate" values="0 0;-9 32" dur="1s" begin={`${-k * 0.23}s`} repeatCount="indefinite" /><A a="opacity" v="0;1;0" d={1} b={k * 0.23} /></path>)}
+      </>
+    ),
   },
   renewables: {
-    alt: 'Solar panels, wind turbines and a hydro dam under a clear sky',
-    art: <><Sun x={70} y={60} /><Ground /><Panel x={40} y={195} /><Turbine x={235} y={255} /><Turbine x={300} y={255} h={95} d={3} /><path d="M385 255 L400 150 L430 150 L445 255 Z" fill="#cbd5e1" /><rect x="445" y="165" width="115" height="90" fill="#2563eb" />{[392, 384, 376].map((x, k) => <circle key={x} cx={x} cy="200" r="5" fill="#7dd3fc"><A a="cy" v="170;252" d={1.4} b={k * 0.45} /></circle>)}<T x={95} y={285} size={14}>Sun</T><T x={268} y={285} size={14}>Wind</T><T x={435} y={285} size={14}>Water</T></>,
+    alt: 'Solar panels, turning wind turbines and a dam with rushing water, under a sunny sky',
+    box: box(3, 20, 238),
+    move: (
+      <>
+        <Glow x={1349} y={90} r={46} />
+        <Rotor x={1439} y={108} r={34} d={3.2} /><Rotor x={1491} y={98} r={45} d={4.4} />
+        <Shine id="farm" points="1322,176 1440,170 1414,240 1291,234" x0={1291} x1={1440} y0={170} y1={240} />
+        <g stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="7 9" opacity="0.75">
+          {[[1524, 1518], [1532, 1527], [1541, 1537], [1557, 1552], [1566, 1563], [1575, 1574], [1590, 1590], [1599, 1602], [1607, 1611]].map(([a, b], k) => <path key={a} d={`M${a} 193 Q${(a + b) / 2} 205 ${b} 231`} fill="none"><A a="stroke-dashoffset" v="16;0" d={0.55 + (k % 3) * 0.08} /></path>)}
+        </g>
+        {[1520, 1536, 1554, 1572, 1590, 1608].map((x, k) => <circle key={x} cx={x} cy="235" r="5" fill="url(#story-puff)"><A a="r" v="4;11;4" d={1.4} b={k * 0.3} /></circle>)}
+      </>
+    ),
   },
   switchoff: {
-    alt: 'A light bulb being switched off to save energy',
-    art: <><rect width="560" height="315" fill="#0f172a" /><circle cx="210" cy="130" r="95" fill="#fde047" opacity="0.3"><A a="opacity" v="0.35;0.35;0;0" d={5} /></circle><circle cx="210" cy="130" r="42" fill="#475569" /><circle cx="210" cy="130" r="42" fill="#fde047"><A a="opacity" v="1;1;0;0" d={5} /></circle><rect x="194" y="168" width="32" height="26" rx="4" fill="#94a3b8" /><rect x="360" y="85" width="70" height="110" rx="10" fill="#e2e8f0" /><rect x="380" y="105" width="30" height="35" rx="4" fill="#22c55e"><A a="y" v="105;105;140;140" d={5} /></rect><T x={280} y={265} size={20}>Not using it? Switch it off!</T></>,
+    alt: 'A glowing light bulb turns off with its switch. Label: Not using it? Switch it off!',
+    box: box(0, 286, 215),
+    move: (
+      <>
+        <circle cx="144" cy="368" r="62" fill="url(#story-glow)"><A a="opacity" v="0.6;0.6;0;0" t="0;0.45;0.5;1" d={5} /></circle>
+        <g style={{ mixBlendMode: 'multiply' }}>
+          <circle cx="144" cy="370" r="82" fill="url(#story-dark)"><A a="opacity" v="0;0;1;1" t="0;0.45;0.5;1" d={5} /></circle>
+          <rect x="288" y="360" width="23" height="14" rx="2" fill="#23382c"><A a="opacity" v="0;0;0.95;0.95" t="0;0.45;0.5;1" d={5} /></rect>
+          <path d="M281 381 h38 v28 h-38 Z" fill="#8fa0b8"><A a="opacity" v="0;0;0.7;0.7" t="0;0.45;0.5;1" d={5} /></path>
+        </g>
+      </>
+    ),
   },
   lifecycle: {
-    alt: 'Bar chart: lifecycle emissions of coal are far higher than solar or wind',
-    art: <><line x1="90" y1="250" x2="490" y2="250" stroke="#94a3b8" strokeWidth="3" /><rect x="130" y="60" width="80" height="190" fill="#78716c" /><rect x="250" y="240" width="80" height="10" fill="#fbbf24" /><rect x="370" y="247" width="80" height="3" fill="#38bdf8" /><T x={170} y={275}>Coal</T><T x={290} y={275}>Solar</T><T x={410} y={275}>Wind</T><T x={345} y={90} size={15}>Total emissions for each unit</T><T x={345} y={110} size={15}>of electricity (rough comparison)</T></>,
+    alt: 'Total emissions for each unit of electricity: coal is far higher than solar or wind',
+    box: box(1, 286, 215),
+    move: <><Smoke x={513} y={346} n={5} size={0.6} to={46} rise={32} d={5} /><rect x="607" y="464" width="56" height="7" rx="1" fill="#ffb81c" stroke="#ffd76a" strokeWidth="0.6" /><Rotor x={740} y={408} r={30} d={3.4} /></>,
   },
   sun: {
-    alt: 'The glowing sun, with light travelling to a small Earth',
-    art: <><Sun x={130} y={155} r={62} /><Ray x1={235} y1={155} x2={440} y2={155} color="#fde047" n={6} d={4} /><circle cx="465" cy="155" r="20" fill="#2563eb" /><path d="M455 145 q12 -9 18 2 q-4 13 -12 12 Z" fill="#22c55e" /><T x={130} y={280}>Sun</T><T x={465} y={205}>Earth</T><T x={340} y={300} size={12} fill="#8fa6c6">Not to scale</T></>,
+    alt: 'The glowing sun with light travelling to Earth',
+    box: box(2, 286, 215),
+    move: <><Glow x={932} y={393} r={74} d={4} /><Flow path="M994 382 Q1060 356 1138 372" n={5} d={4} r={3} /><Flow path="M994 393 Q1050 402 1122 404" n={5} d={4} r={3} /><Flow path="M994 408 Q1060 438 1136 432" n={5} d={4} r={3} /><Label x={1070} y={492} size={9} fill="#a9c1e6">Not to scale</Label></>,
   },
   lightheat: {
-    alt: 'The sun sending yellow light and red heat to a house',
-    art: <><Sun x={90} y={75} r={42} /><Ground /><rect x="370" y="180" width="110" height="75" fill="#fff3dc" /><path d="M355 180 L425 125 L495 180 Z" fill="#c2603d" /><rect x="410" y="210" width="28" height="45" fill="#8a5a3b" /><Ray x1={160} y1={85} x2={400} y2={135} color="#fde047" n={5} /><Ray x1={145} y1={120} x2={365} y2={205} color="#fb7185" n={5} d={3.2} /><T x={300} y={92} fill="#fde047">Light</T><T x={225} y={195} fill="#fb7185">Heat</T></>,
+    alt: 'The sun sending light and heat to a house',
+    box: box(3, 286, 215),
+    move: (
+      <>
+        <Glow x={1328} y={336} r={32} />
+        <Flow path="M1352 340 L1452 374" /><Flow path="M1350 346 L1436 392" d={2.7} />
+        <Flow path="M1342 356 L1422 428" color="#ff5a4a" d={3} /><Flow path="M1336 360 L1408 446" color="#ff5a4a" d={3.3} />
+        <Label x={1416} y={344} fill="#ffe75e">Light</Label><Label x={1342} y={412} fill="#ff8a7c">Heat</Label>
+      </>
+    ),
   },
   plant: {
-    alt: 'A plant growing in sunlight',
-    art: <><Sun x={100} y={70} r={40} /><Ground /><Ray x1={160} y1={95} x2={345} y2={165} color="#fde047" /><Ray x1={150} y1={120} x2={335} y2={205} color="#fde047" /><Plant x={375} y={255} /><T x={375} y={285} size={15}>Sunlight + water + air → food</T></>,
+    alt: 'A young plant growing in sunlight. Label: Sunlight + water + air = food',
+    box: box(0, 528, 193),
+    move: (
+      <>
+        <Glow x={77} y={581} r={36} />
+        <Flow path="M102 588 L190 606" /><Flow path="M98 596 L186 636" d={2.7} />
+        <Flow path="M176 690 Q214 684 227 668 L229 622" color="#4db8ff" n={3} d={3} r={2} />
+        <Flow path="M282 676 Q268 640 250 634" color="#d6e6f7" n={3} d={3} r={2} />
+        <rect x="300" y="573" width="84" height="76" rx="7" fill="#0a2c60" stroke="#4fd0ff" strokeWidth="1.2" />
+        <Label x={342} y={589}>Sunlight</Label><Label x={342} y={606}>+ Water</Label><Label x={342} y={623}>+ Air</Label><Label x={342} y={640} fill="#8dff9a">= Food</Label>
+      </>
+    ),
   },
   safety: {
-    alt: 'Warning sign: never look straight at the sun',
-    art: <><Sun x={170} y={140} r={52} /><g><circle cx="390" cy="140" r="70" fill="none" stroke="#ef4444" strokeWidth="14" /><path d="M335 140 Q390 90 445 140 Q390 190 335 140 Z" fill="#fff" /><circle cx="390" cy="140" r="20" fill="#7c4a2d" /><circle cx="390" cy="140" r="9" fill="#0f172a" /><path d="M341 91 L439 189" stroke="#ef4444" strokeWidth="14"><A a="opacity" v="1;0.4;1" d={2} /></path></g><T x={280} y={270} size={20}>Never look straight at the sun</T></>,
+    alt: 'A crossed-out eye beside the sun. Label: Never look straight at the sun',
+    box: box(1, 528, 193),
+    move: <><Glow x={525} y={626} r={56} /><circle cx="686" cy="620" r="61" fill="none" stroke="#ff4d4d" strokeWidth="6" opacity="0"><A a="r" v="61;74" d={1.8} /><A a="opacity" v="0.9;0" d={1.8} /></circle></>,
   },
   capture: {
-    alt: 'A plant and a solar panel both capturing sunlight',
-    art: <><Sun x={280} y={60} r={36} /><Ground /><Plant x={120} y={255} /><Panel x={375} y={175} s={1.3} /><Ray x1={240} y1={90} x2={150} y2={155} color="#fde047" /><Ray x1={320} y1={90} x2={430} y2={170} color="#fde047" /><T x={120} y={285}>Makes food</T><T x={440} y={285}>Makes electricity</T></>,
+    alt: 'A plant and a solar panel, both catching sunlight',
+    box: box(2, 528, 193),
+    move: <><Glow x={917} y={574} r={30} /><Flow path="M936 584 L966 610" n={3} d={1.8} /><Flow path="M930 594 L952 634" n={3} d={2} /><Flow path="M942 574 L1062 592" n={5} d={2.8} /><Flow path="M942 580 L1056 622" n={5} d={3} /><Shine id="capture" points="1063,570 1207,565 1177,671 1031,664" x0={1031} x1={1207} y0={565} y1={671} /></>,
   },
   darkshiny: {
-    alt: 'Light soaking into a black surface and bouncing off a shiny one',
-    art: <><rect x="60" y="215" width="180" height="26" fill="#1c1917" stroke="#78716c" /><rect x="320" y="215" width="180" height="26" fill="#e2e8f0" /><rect x="60" y="215" width="180" height="26" fill="#ef4444"><A a="opacity" v="0;0.6;0" d={5} /></rect><Ray x1={70} y1={60} x2={150} y2={212} color="#fde047" /><Ray x1={330} y1={60} x2={410} y2={212} color="#fde047" /><Ray x1={410} y1={212} x2={490} y2={60} color="#fde047" /><T x={150} y={270}>Dark: soaks it up, gets hot</T><T x={410} y={270}>Shiny: bounces it away</T></>,
+    alt: 'Light sinks into a dark block, which heats up, and bounces off a shiny block',
+    box: box(3, 528, 193),
+    move: (
+      <>
+        <path d="M1301 618 L1355 609 L1442 616 L1442 660 L1370 671 L1301 666 Z" fill="#ff4a1c"><A a="opacity" v="0.05;0.5;0.05" d={4} /></path>
+        <Flow path="M1318 548 L1350 616" d={1.8} n={3} /><Flow path="M1344 548 L1376 616" d={1.8} n={3} /><Flow path="M1370 548 L1402 616" d={1.8} n={3} />
+        <Flow path="M1506 548 L1536 608 L1566 548" d={2.6} n={5} /><Flow path="M1550 548 L1580 608 L1610 548" d={2.6} n={5} />
+      </>
+    ),
   },
   fusion: {
-    alt: 'Hydrogen nuclei joining to make helium and releasing energy',
-    art: <><circle cx="150" cy="140" r="22" fill="#38bdf8"><A a="cx" v="110;255;255" d={4} /><A a="opacity" v="1;1;0" d={4} /></circle><circle cx="410" cy="140" r="22" fill="#38bdf8"><A a="cx" v="450;305;305" d={4} /><A a="opacity" v="1;1;0" d={4} /></circle><circle cx="280" cy="140" r="34" fill="#f59e0b" opacity="0.6"><A a="opacity" v="0;0;1" d={4} /></circle><circle cx="280" cy="140" r="60" fill="none" stroke="#fde047" strokeWidth="5" opacity="0.4"><A a="r" v="30;30;120" d={4} /><A a="opacity" v="0;1;0" d={4} /></circle><T x={110} y={200}>Hydrogen</T><T x={450} y={200}>Hydrogen</T><T x={280} y={255} fill="#fde047">Helium + energy</T><T x={280} y={290} size={12} fill="#8fa6c6">Simplified: the real process has several steps</T></>,
+    alt: 'The hot centre of the sun. Label: Hydrogen becomes helium and energy',
+    box: box(0, 749, 169),
+    move: (
+      <>
+        <Glow x={140} y={838} r={36} d={2} />
+        <circle cx="140" cy="838" r="30" fill="none" stroke="#fff3a0" strokeWidth="3" opacity="0"><A a="r" v="16;92" d={2.6} /><A a="opacity" v="0.9;0" d={2.6} /></circle>
+        <circle cx="325" cy="831" r="13" fill="url(#story-glow)"><A a="r" v="13;24;13" d={1.6} /></circle>
+        {[0, 60, 120].map((a, k) => <g key={a} transform={`translate(325 831) rotate(${a + 0})`}><circle r="3.2" fill="#bdf3ff" stroke="#3fc6ff"><animateMotion path="M-49 0 A49 17 0 1 1 49 0 A49 17 0 1 1 -49 0" dur={`${2.2 + k * 0.4}s`} repeatCount="indefinite" /></circle></g>)}
+      </>
+    ),
   },
   spectrum: {
-    alt: 'Sunlight split into ultraviolet, visible light and infrared',
-    art: <><Sun x={70} y={150} r={36} />{([['#a78bfa', 'Ultraviolet', 70], ['#fde047', 'Visible light', 150], ['#fb7185', 'Infrared (heat)', 230]] as const).map(([c, t, y]) => <g key={t}><Ray x1={130} y1={150} x2={400} y2={y} color={c} n={5} /><T x={475} y={y + 6} fill={c}>{t}</T></g>)}</>,
+    alt: 'Sunlight split into ultraviolet, visible light and infrared (heat)',
+    box: box(1, 749, 169),
+    move: <><Glow x={498} y={844} r={52} /><Flow path="M546 832 L700 791" color="#a98bff" n={5} r={3} /><Flow path="M548 840 L700 839" color="#7dff6a" n={5} r={3} /><Flow path="M546 848 L700 887" color="#ff5c7c" n={5} r={3} /></>,
   },
   thermalpv: {
-    alt: 'A solar water heater using heat beside a solar panel using light',
-    art: <><Sun x={280} y={50} r={30} /><Ground /><rect x="70" y="130" width="130" height="28" rx="14" fill="#cbd5e1" />{[80, 102, 124, 146, 168].map((x) => <rect key={x} x={x} y="158" width="12" height="75" rx="6" fill="#1e1b4b" stroke="#818cf8" />)}<Ray x1={245} y1={75} x2={175} y2={170} color="#fb7185" /><Panel x={360} y={170} s={1.3} /><Ray x1={315} y1={75} x2={425} y2={175} color="#fde047" /><T x={135} y={285}>Heat → hot water</T><T x={430} y={285}>Light → electricity</T></>,
+    alt: 'A solar panel and a solar water heater tank on a roof, catching sunlight',
+    box: box(2, 749, 169),
+    move: <><Shine id="roof" points="978,802 1085,793 1034,884 920,892" x0={920} x1={1085} y0={793} y1={892} /><Flow path="M920 762 L972 838" n={4} /><Flow path="M958 760 L1010 836" n={4} d={2.6} /><Flow path="M996 758 L1046 828" n={4} d={2.2} /><Flow path="M1070 752 L1108 812" color="#ff6a50" n={3} d={2} /><Flow path="M1104 752 L1136 808" color="#ff6a50" n={3} d={2.3} /><path d="M1088 812 H1160 V852 H1088 Z" fill="#ff5a2c"><A a="opacity" v="0;0.28;0" d={3.5} /></path></>,
   },
   angle: {
-    alt: 'The sun moving across the sky above a solar panel, with a passing cloud',
-    art: <><Ground /><path d="M60 230 Q280 -90 500 230" fill="none" stroke="#fbbf24" strokeDasharray="6 8" opacity="0.5" strokeWidth="2" /><circle r="26" fill="#fcd34d" cx="0" cy="0"><animateMotion dur="9s" repeatCount="indefinite" path="M60 230 Q280 -90 500 230" /></circle><g fill="#cbd5e1" opacity="0.9"><circle cx="330" cy="95" r="18" /><circle cx="352" cy="87" r="24" /><circle cx="378" cy="96" r="17" /><animateTransform attributeName="transform" type="translate" values="-60 0;90 0;-60 0" dur="14s" repeatCount="indefinite" /></g><Panel x={215} y={182} s={1.2} /><T x={280} y={290}>Low sun, clouds and dust mean less energy</T></>,
+    alt: 'The sun moving along its path across the sky, from morning to evening',
+    box: box(3, 749, 169),
+    move: (
+      <g>
+        <circle r="34" fill="url(#story-glow)" /><circle r="15" fill="#ffe26a" /><circle r="11" fill="#fff6c4" />
+        <animateMotion path="M1284 886 Q1296 868 1314 854 Q1344 834 1378 822 Q1424 802 1469 802 Q1512 803 1555 822 Q1586 836 1612 854 Q1632 868 1644 886" dur="9s" repeatCount="indefinite" />
+        <A a="opacity" v="0;1;1;0" t="0;0.06;0.94;1" d={9} />
+      </g>
+    ),
   },
 }
 
-/** One illustrated scene of an animated story. Movement stops while `playing` is false. */
+export const sceneImage = (id: StorySceneId) => `/ui/story/${id}.webp`
+
+/** One picture of an animated story, with moving parts drawn on top. Movement stops while `playing` is false. */
 export default function StoryScene({ id, playing }: { id: StorySceneId; playing: boolean }) {
   const svg = useRef<SVGSVGElement>(null)
   useEffect(() => {
@@ -183,17 +254,25 @@ export default function StoryScene({ id, playing }: { id: StorySceneId; playing:
     if (playing && !still) svg.current?.unpauseAnimations()
     else svg.current?.pauseAnimations()
   }, [id, playing])
-  const s = SCENES[id]
+  const { alt, box: [x, y, w, h], move } = SCENES[id]
+  // Pictures less wide than the frame fade into it at the sides.
+  const fade = w / h < 1.9 ? '[mask-image:linear-gradient(90deg,#0000,#000_3%,#000_97%,#0000)]' : ''
+  const g = (gid: string, stops: [number, string, number][]) => (
+    <radialGradient id={gid}>{stops.map(([o, c, a]) => <stop key={o} offset={o} stopColor={c} stopOpacity={a} />)}</radialGradient>
+  )
   return (
-    <svg ref={svg} viewBox="0 0 560 315" className="no-screen block w-full" role="img" aria-label={s.alt}>
-      <defs>
-        <linearGradient id="story-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0b1f45" />
-          <stop offset="1" stopColor="#1e5a8a" />
-        </linearGradient>
-      </defs>
-      <rect width="560" height="315" fill="url(#story-sky)" />
-      {s.art}
-    </svg>
+    <div className="relative grid aspect-video place-items-center overflow-hidden bg-[#061a45] sm:aspect-2/1">
+      {/* The pictures have slightly different shapes, so a soft copy fills the edges. */}
+      <img src={sceneImage(id)} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl" />
+      <svg ref={svg} viewBox={`${x} ${y} ${w} ${h}`} className={`no-screen relative max-h-full max-w-full ${fade}`} style={{ aspectRatio: `${w} / ${h}`, height: '100%' }} role="img" aria-label={alt}>
+        <defs>
+          {g('story-glow', [[0, '#fff6b0', 0.85], [0.45, '#ffc83a', 0.45], [1, '#ff9a1a', 0]])}
+          {g('story-puff', [[0, '#eef3fa', 0.7], [0.55, '#c9d3e0', 0.45], [1, '#aab8ca', 0]])}
+          {g('story-dark', [[0, '#3a4560', 1], [0.55, '#4a5775', 1], [1, '#ffffff', 1]])}
+        </defs>
+        <image href={sceneImage(id)} x={x} y={y} width={w} height={h} />
+        {move}
+      </svg>
+    </div>
   )
 }

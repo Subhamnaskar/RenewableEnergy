@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { pick } from '../data/types'
 import type { InteractiveProps } from '../pages/LessonPage'
-import StoryScene from '../components/StoryScene'
+import StoryScene, { sceneImage } from '../components/StoryScene'
 
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -53,6 +53,12 @@ export default function VideoLesson({ level, lesson }: InteractiveProps) {
     }
   }, [playing, voice, i, last, text, level])
 
+  // Load the next picture early so it is ready when its turn comes.
+  const nextScene = scenes[i + 1]
+  useEffect(() => {
+    if (nextScene) new Image().src = sceneImage(nextScene)
+  }, [nextScene])
+
   const toggle = () => {
     if (!playing && last) setI(0)
     setPlaying(!playing)
@@ -72,7 +78,7 @@ export default function VideoLesson({ level, lesson }: InteractiveProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
       <div className="card overflow-hidden">
         <div className="relative">
           {scenes[i] && <StoryScene key={scenes[i]} id={scenes[i]} playing={playing} />}

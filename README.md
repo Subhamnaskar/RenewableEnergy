@@ -65,7 +65,7 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 - Lessons load on demand; devices without WebGL get 2D fallbacks for the rooftop lesson and a message elsewhere.
 - Every module is unlocked for teachers.
 - Lessons marked `bonus: true` in `course.ts` don't count towards unlocking, progress or the final score.
-- Lessons 1.4 and 2.1 are animated stories read aloud by the browser's own voice (`src/components/StoryScene.tsx`). To use a real video instead, set `videoUrl` on the lesson in `course.ts`.
+- Lessons 1.4 and 2.1 are animated stories read aloud by the browser's own voice (`src/components/StoryScene.tsx`, pictures in `public/ui/story`). To use a real video instead, set `videoUrl` on the lesson in `course.ts`.
 
 ## Before using with students
 
