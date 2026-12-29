@@ -1,0 +1,294 @@
+@import "tailwindcss";
+
+/*
+ * Futuristic "mission control" theme.
+ * Colour tokens are tuned for a dark UI; legacy light-palette names (e.g. sun-100, red-50)
+ * are remapped to dark tints so every component re-skins without per-file changes.
+ * `white` is the panel colour and `black` is the overlay colour (so bg-black/5 = a light tint).
+ */
+@theme {
+  --font-display: "Exo 2", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-hud: "Orbitron", "Exo 2", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-paper: #050a17;
+  --color-ink: #e6f1ff;
+  --color-muted: #8fa6c6;
+  --color-white: #0c1730;
+  --color-black: #ffffff;
+
+  --color-leaf-50: #08261f;
+  --color-leaf-100: #0d3a2f;
+  --color-leaf-200: #165a49;
+  --color-leaf-500: #2ef2a0;
+  --color-leaf-600: #19d68a;
+  --color-leaf-700: #5ff5b5;
+  --color-leaf-900: #d8fff0;
+
+  --color-sun-100: #2e2309;
+  --color-sun-300: #8a6a1a;
+  --color-sun-400: #fbbf24;
+  --color-sun-500: #ffcf4d;
+
+  --color-sky-100: #0a2342;
+  --color-sky-500: #38bdf8;
+  --color-sky-700: #1e6fb8;
+
+  --color-red-50: #2a0f19;
+  --color-red-100: #3a1422;
+  --color-red-200: #6b2335;
+  --color-red-700: #ff8aa0;
+  --color-violet-50: #1b1538;
+  --color-violet-700: #c4b5fd;
+  --color-lime-100: #1b2c0c;
+  --color-orange-100: #33200d;
+  --color-amber-100: #30250a;
+  --color-stone-100: #172036;
+  --color-stone-200: #1f2a42;
+  --color-stone-400: #56627a;
+
+  --color-cyan: #22d3ee;
+  --color-neon: #2ef2a0;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(1200px 600px at 10% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(139, 92, 246, 0.14), transparent 60%),
+    radial-gradient(1000px 700px at 50% 120%, rgba(46, 242, 160, 0.1), transparent 60%),
+    linear-gradient(rgba(125, 211, 252, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.05) 1px, transparent 1px);
+  background-size: auto, auto, auto, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(46, 242, 160, 0.35);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+h1 {
+  background: linear-gradient(90deg, #ffffff 0%, #9be7ff 55%, #6ff7c0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-color: rgba(125, 211, 252, 0.35) transparent;
+}
+
+/* ---------- Core components ---------- */
+
+@utility card {
+  border-radius: 1.1rem;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background-color: color-mix(in oklab, var(--color-white) 72%, transparent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+  backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px -16px rgba(0, 0, 0, 0.8);
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-bold transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+@utility btn-primary {
+  @apply btn;
+  color: #03121f;
+  background-image: linear-gradient(135deg, #2ef2a0, #22d3ee);
+  box-shadow: 0 0 0 1px rgba(46, 242, 160, 0.5), 0 0 22px -4px rgba(46, 242, 160, 0.6);
+  &:hover {
+    box-shadow: 0 0 0 1px rgba(46, 242, 160, 0.8), 0 0 30px -2px rgba(46, 242, 160, 0.8);
+  }
+}
+@utility btn-sun {
+  @apply btn;
+  color: #1a1203;
+  background-image: linear-gradient(135deg, #ffd166, #f59e0b);
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5), 0 0 22px -4px rgba(251, 191, 36, 0.55);
+  &:hover {
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.8), 0 0 30px -2px rgba(251, 191, 36, 0.75);
+  }
+}
+@utility btn-ghost {
+  @apply btn;
+  color: var(--color-ink);
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  &:hover {
+    border-color: rgba(34, 211, 238, 0.6);
+    box-shadow: 0 0 18px -6px rgba(34, 211, 238, 0.7);
+  }
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold;
+  border: 1px solid rgba(125, 211, 252, 0.14);
+}
+
+@utility input {
+  @apply w-full rounded-xl px-3 py-2 font-semibold outline-none;
+  color: var(--color-ink);
+  background-color: rgba(3, 10, 25, 0.6);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  &:focus {
+    border-color: var(--color-cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 0 18px -4px rgba(34, 211, 238, 0.6);
+  }
+  &::placeholder {
+    color: #5b7090;
+  }
+}
+
+/* Heads-up-display frame: corner brackets around 3D views and hero panels. */
+@utility hud {
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 0 40px -12px rgba(34, 211, 238, 0.45);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    pointer-events: none;
+    z-index: 5;
+    border-radius: 10px;
+    background:
+      linear-gradient(var(--color-cyan), var(--color-cyan)) top left / 22px 2px no-repeat,
+      linear-gradient(var(--color-cyan), var(--color-cyan)) top left / 2px 22px no-repeat,
+      linear-gradient(var(--color-cyan), var(--color-cyan)) top right / 22px 2px no-repeat,
+      linear-gradient(var(--color-cyan), var(--color-cyan)) top right / 2px 22px no-repeat;
+    opacity: 0.9;
+  }
+  &::after {
+    background:
+      linear-gradient(var(--color-cyan), var(--color-cyan)) bottom left / 22px 2px no-repeat,
+      linear-gradient(var(--color-cyan), var(--color-cyan)) bottom left / 2px 22px no-repeat,
+      linear-gradient(var(--color-cyan), var(--color-cyan)) bottom right / 22px 2px no-repeat,
+      linear-gradient(var(--color-cyan), var(--color-cyan)) bottom right / 2px 22px no-repeat;
+  }
+}
+
+/* Small uppercase HUD label, e.g. "◉ SYSTEM ONLINE" */
+@utility hud-tag {
+  @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase;
+  font-family: var(--font-hud);
+  letter-spacing: 0.18em;
+  color: var(--color-cyan);
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+@utility glow-text {
+  text-shadow: 0 0 18px rgba(46, 242, 160, 0.55);
+}
+
+/* Illustrations drawn as SVG keep their light "display screen" so original colours stay readable. */
+svg[role="img"]:not(.no-screen) {
+  background: linear-gradient(180deg, #eaf4ff, #d6e8fb);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 28px -8px rgba(56, 189, 248, 0.45);
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes flow {
+  to { stroke-dashoffset: -24; }
+}
+.flow-line {
+  stroke-dasharray: 6 6;
+  animation: flow 0.8s linear infinite;
+}
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+
+@keyframes pop {
+  0% { transform: scale(0.94); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop { animation: pop 0.25s ease-out; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(46, 242, 160, 0.7); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 6px rgba(46, 242, 160, 0); }
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-neon);
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}
+
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+.scanline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(34, 211, 238, 0.08) 50%, transparent 100%);
+  animation: scan 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-line, .pop, .live-dot, .scanline::after { animation: none; }
+}
+
+/* ---------- Print: back to plain light colours for reports and certificates ---------- */
+@media print {
+  :root {
+    --color-paper: #ffffff;
+    --color-ink: #111827;
+    --color-muted: #4b5563;
+    --color-white: #ffffff;
+    --color-black: #000000;
+    --color-leaf-50: #effbf3;
+    --color-leaf-100: #d7f5e1;
+    --color-leaf-200: #b0e9c6;
+    --color-leaf-500: #22a55a;
+    --color-leaf-600: #178a49;
+    --color-leaf-700: #136e3b;
+    --color-leaf-900: #0c3b22;
+    --color-sun-100: #fff4cc;
+    --color-sky-100: #dff1ff;
+  }
+  html { color-scheme: light; }
+  body { background: #fff; }
+  h1 { -webkit-text-fill-color: currentColor; background: none; color: #0c3b22; }
+  .card { backdrop-filter: none; box-shadow: none; border-color: #ddd; background-image: none; }
+}
+
+/* Charts (Recharts) on the dark theme */
+.recharts-cartesian-axis-tick-value,
+.recharts-label {
+  fill: var(--color-muted);
+}
+.recharts-default-tooltip {
+  background: rgba(8, 16, 34, 0.95) !important;
+  border: 1px solid rgba(34, 211, 238, 0.35) !important;
+  border-radius: 10px;
+  color: var(--color-ink);
+}
+.recharts-legend-item-text {
+  filter: brightness(1.25);
+}
