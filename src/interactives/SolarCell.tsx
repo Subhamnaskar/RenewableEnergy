@@ -1,77 +1,107 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
 
-const LOOP = 'M280 228 H460 V80 H250 V200'
+// Positions are pixels in public/ui/solar-cell.webp (1672 x 941). The picture itself has no rays or
+// arrows and an unlit bulb; the lit parts are separate pictures that fade with the sunlight.
+const WIRE = 'M820 548 V290 Q820 265 845 265 H1475 Q1500 265 1500 290 V693 Q1500 718 1475 718 H1005'
+const WIRE_BACK = 'M1005 718 H1475 Q1500 718 1500 693 V290 Q1500 265 1475 265 H845 Q820 265 820 290 V548'
+const RAYS = ['M304 280 L383 535', 'M342 272 L463 535', 'M372 257 L551 535', 'M390 242 L638 535', 'M400 220 L730 535']
+const ARROWS = 9
+const ELECTRONS = 12
 const PANEL_WATTS = 400
 
 export default function SolarCell({ level }: InteractiveProps) {
   const [sun, setSun] = useState(80)
   const [cloud, setCloud] = useState(false)
   const light = cloud ? sun * 0.25 : sun
-  const electrons = Math.round(light / 12)
-  const dur = light > 0 ? Math.max(1.2, 6 - light / 22) : 0
+  const on = light / 100
+  const dur = 14 - light / 12
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) svg.current?.pauseAnimations()
+  }, [])
 
   return (
     <div className="space-y-4">
       <div className="card overflow-hidden p-0">
-        <svg viewBox="0 0 520 280" className="w-full" style={{ background: `color-mix(in srgb, #dff1ff ${Math.min(100, light * 1.4)}%, #3b4a5c)` }} role="img" aria-label="Sunlight hits a solar panel and lights a bulb">
+        <svg ref={svg} viewBox="0 0 1672 941" className="block w-full" role="img" aria-label={`Sunlight falls on a solar cell made of n-type and p-type silicon. ${light > 0 ? 'Electric current flows round the wire and lights a bulb.' : 'There is no sunlight, so no current flows and the bulb is off.'}`}>
+          <defs>
+            <radialGradient id="cell-sun">
+              <stop offset="0.45" stopColor="#ffb52e" stopOpacity="0.75" />
+              <stop offset="1" stopColor="#ff9d1e" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="cell-cloud" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#a9bdd8" />
+            </linearGradient>
+            <filter id="cell-glow" x="-100%" y="-100%" width="300%" height="300%">
+              <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#ffb300" />
+            </filter>
+            {/* the wire on both sides of the bulb holder */}
+            <clipPath id="cell-wire">
+              <rect x="780" y="220" width="434" height="330" />
+              <rect x="1320" y="220" width="230" height="540" />
+              <rect x="1006" y="660" width="330" height="100" />
+            </clipPath>
+          </defs>
+          <image href="/ui/solar-cell.webp" width="1672" height="941" />
+          <rect width="1672" height="941" fill="#010818" opacity={(1 - on) * 0.45} />
+
           {/* sun */}
-          <circle cx="90" cy="60" r={24 + light / 8} fill="#fbbf24" opacity={0.3 + light / 140} />
-          <circle cx="90" cy="60" r="24" fill="#fbbf24" />
-          {/* light rays */}
-          {light > 0 &&
-            [0, 1, 2, 3].map((k) => (
-              <line
-                key={k}
-                x1={100 + k * 10}
-                y1={80}
-                x2={80 + k * 55}
-                y2={200}
-                stroke="#fbbf24"
-                strokeWidth={2 + light / 30}
-                opacity={light / 100}
-                className="flow-line"
-              />
-            ))}
-          {/* cloud */}
+          <circle cx="305" cy="181" r="150" fill="url(#cell-sun)" opacity={0.15 + on * 0.6}>
+            <animate attributeName="r" values="135;175;135" dur="3.5s" repeatCount="indefinite" />
+          </circle>
+          {light > 0 && (
+            <>
+              <image href="/ui/solar-cell-rays.webp" x="255" y="180" width="550" height="370" opacity={on} />
+              <g opacity={0.3 + on * 0.7}>
+                {RAYS.map((path, k) =>
+                  [0, 1, 2].map((n) => (
+                    <g key={`${k}-${n}`} filter="url(#cell-glow)">
+                      <circle r="7" fill="#fffbe0" />
+                      <animateMotion path={path} dur="1.8s" begin={`${-n * 0.6 - k * 0.13}s`} repeatCount="indefinite" />
+                    </g>
+                  )),
+                )}
+              </g>
+            </>
+          )}
           {cloud && (
-            <g className="pop" fill="#f1f5f9" stroke="#cbd5e1">
-              <ellipse cx="130" cy="110" rx="60" ry="22" />
-              <ellipse cx="100" cy="98" rx="30" ry="20" />
-              <ellipse cx="150" cy="94" rx="34" ry="24" />
+            <g className="pop">
+              <g fill="url(#cell-cloud)">
+                <path d="M250 300 a48 48 0 0 1 8 -95 a72 72 0 0 1 134 -26 a58 58 0 0 1 88 44 a40 40 0 0 1 -6 77 Z" />
+                <animateTransform attributeName="transform" type="translate" values="-14 0;14 0;-14 0" dur="7s" repeatCount="indefinite" />
+              </g>
             </g>
           )}
-          {/* wires */}
-          <path d={LOOP} stroke="#475569" strokeWidth="5" fill="none" strokeLinejoin="round" />
-          {/* electrons */}
-          {light > 0 &&
-            Array.from({ length: electrons }).map((_, k) => (
-              <circle key={`${k}-${dur}`} r="5" fill="#2f8fe0" stroke="#fff" strokeWidth="1.5">
-                <animateMotion dur={`${dur}s`} repeatCount="indefinite" path={LOOP} begin={`${(-k * dur) / electrons}s`} />
-              </circle>
-            ))}
+
           {/* bulb */}
-          <circle cx="390" cy="58" r={18 + light / 5} fill="#fde047" opacity={light / 160} />
-          <circle cx="390" cy="58" r="18" fill={light > 5 ? '#fde047' : '#e5e7eb'} stroke="#a16207" strokeWidth="2" />
-          <rect x="382" y="74" width="16" height="10" fill="#94a3b8" />
-          {/* panel */}
-          <g>
-            <rect x="30" y="200" width="250" height="44" rx="4" fill="#1d4f8c" stroke="#9cc9f0" strokeWidth="2" />
-            {[1, 2, 3, 4].map((k) => (
-              <line key={k} x1={30 + k * 50} y1="200" x2={30 + k * 50} y2="244" stroke="#9cc9f0" />
-            ))}
-            <line x1="30" y1="222" x2="280" y2="222" stroke="#9cc9f0" />
-            {level !== 'junior' && (
-              <>
-                <text x="40" y="215" fontSize="10" fill="#fff" fontWeight="700">n-type silicon</text>
-                <text x="40" y="238" fontSize="10" fill="#fff" fontWeight="700">p-type silicon</text>
-              </>
-            )}
-          </g>
-          <text x="155" y="266" textAnchor="middle" fontSize="13" fontWeight="800" fill={light > 40 ? '#1c2a24' : '#fff'}>
-            Solar cell
-          </text>
+          <image href="/ui/solar-cell-bulb.webp" x="1040" y="14" width="460" height="331" opacity={on} />
+
+          {/* current */}
+          {light > 0 && (
+            <g clipPath="url(#cell-wire)" opacity={0.35 + on * 0.65}>
+              {Array.from({ length: ARROWS }, (_, k) => (
+                <g key={`${k}-${dur}`} filter="url(#cell-glow)">
+                  <path d="M20 0 L-15 -14 L-7 0 L-15 14 Z" fill="#ffe01f" />
+                  <animateMotion path={WIRE} rotate="auto" dur={`${dur}s`} begin={`${(-k * dur) / ARROWS}s`} repeatCount="indefinite" />
+                </g>
+              ))}
+              {level === 'senior' &&
+                Array.from({ length: ELECTRONS }, (_, k) => (
+                  <circle key={`e${k}-${dur}`} r="9" fill="#2f8fe0" stroke="#fff" strokeWidth="3">
+                    <animateMotion path={WIRE_BACK} dur={`${dur * 1.5}s`} begin={`${(-k * dur * 1.5) / ELECTRONS}s`} repeatCount="indefinite" />
+                  </circle>
+                ))}
+            </g>
+          )}
+          <path d="M1502 471 H1520" stroke="#7fd4ff" strokeWidth="3" />
+          <circle cx="1501" cy="471" r="8" fill="#eaf8ff" stroke="#5cc4ff" strokeWidth="3" />
         </svg>
+        {/* the words in the picture are too small to read on a phone */}
+        <p className="p-3 text-sm font-bold sm:hidden">
+          ☀️ Sunlight → 🟦 Solar cell{level !== 'junior' && ' (n-type and p-type silicon)'} → ⚡ Electric current → 💡 Load (light bulb)
+        </p>
       </div>
 
       <div className="card grid gap-4 p-5 sm:grid-cols-[1fr_auto]">
@@ -96,7 +126,7 @@ export default function SolarCell({ level }: InteractiveProps) {
         <ol className="mt-3 grid gap-3 sm:grid-cols-4">
           {[
             ['☀️', 'Sunlight hits the solar panel'],
-            ['🔵', 'Electrons start to move'],
+            [level === 'senior' ? '🔵' : '⚡', 'Electrons start to move'],
             ['〰️', 'Current flows through the wires'],
             ['💡', 'The bulb lights up'],
           ].map(([e, t], k) => (
@@ -109,6 +139,7 @@ export default function SolarCell({ level }: InteractiveProps) {
         </ol>
         {level === 'senior' && (
           <p className="mt-3 text-sm text-muted">
+            In the picture, yellow arrows show the current and blue dots show the electrons. Electrons carry negative charge, so we draw the current in the opposite direction to the way they move.{' '}
             A typical silicon cell converts about 20% of the light energy that hits it into electricity. The current is DC (it flows one way), so homes need an inverter to change it to AC. You'll meet that in the next lesson.
           </p>
         )}
