@@ -1,34 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
+import CapstoneReport, { calcs, OPTIONS } from '../components/CapstoneReport'
+import { useAccount } from '../lib/account'
+import { api, errorText } from '../lib/api'
 import { useProgress } from '../lib/progress'
-import { loadCapstone, RUBRIC, rubricScore, saveCapstone, type CapOption, type CapstoneData } from '../lib/capstone'
-import { inr, paybackTable, suryaGharSubsidy } from '../lib/finance'
-
-const OPTIONS: { id: CapOption; emoji: string; title: string; junior: string; text: string }[] = [
-  { id: 'solar-plan', emoji: '🏠', title: 'Solar plan', junior: 'Plan solar panels for my home or school', text: 'Design a solar plan for a home, school or small business.' },
-  { id: 'transition', emoji: '🏘️', title: 'Green transition plan', junior: 'Plan how my village or school can use clean energy', text: 'Build a renewable transition plan for a village or campus.' },
-  { id: 'comparison', emoji: '⚖️', title: 'Technology comparison', junior: 'Compare two clean energy sources', text: 'Prepare a technology comparison report for a decision-maker.' },
-]
+import { capstoneUnsaved, EMPTY_CAPSTONE, loadCapstone, pushCapstone, RUBRIC, rubricScore, saveCapstone, type CapstoneData, type CapstoneRecord } from '../lib/capstone'
+import { inr } from '../lib/finance'
 
 const PEER_CHECKS = ['The goal is clear in the first paragraph', 'Every number has a unit (kW, units, ₹, m²)', 'Assumptions are written down', 'At least one risk or limit is mentioned', 'The conclusion answers the goal']
-
-/** Calculations shared by step 3 and the final report. */
-function calcs(d: CapstoneData) {
-  const daily = d.monthlyUnits / 30
-  const kw = Math.round((daily / 4) * 10) / 10
-  const roofNeed = Math.round(kw * 9)
-  const pb = paybackTable({ kw, costPerKw: 60000, subsidy: suryaGharSubsidy(kw), tariff: d.tariff, escalation: 0, omPerYear: 2000, degradation: 0, years: 25 })
-  return { daily, kw, roofNeed, fits: roofNeed <= d.roofArea, pb, withinBudget: pb.net <= d.budget }
-}
 
 export default function Capstone({ level, lesson }: InteractiveProps) {
   const step = Number(lesson.id.split('.')[1])
   const { name } = useProgress()
   const [d, setD] = useState<CapstoneData>(loadCapstone)
-  useEffect(() => saveCapstone(d), [d])
-  const set = <K extends keyof CapstoneData>(k: K, v: CapstoneData[K]) => setD((x) => ({ ...x, [k]: v }))
+  const { user, setCapstone } = useAccount()
+  const student = user?.role === 'student'
+  const edited = useRef(false)
+  const set = <K extends keyof CapstoneData>(k: K, v: CapstoneData[K]) => {
+    edited.current = true
+    setD((x) => ({ ...x, [k]: v }))
+  }
+  useEffect(() => {
+    if (edited.current) saveCapstone(d)
+  }, [d])
+  // Pick up changes made on another device, unless this one has newer work.
+  useEffect(() => {
+    if (!student) return
+    let live = true
+    api<{ capstone: CapstoneRecord | null }>('GET', 'capstone')
+      .then(({ capstone }) => {
+        if (!live || !capstone) return
+        setCapstone(capstone)
+        if (!edited.current && !capstoneUnsaved()) setD({ ...EMPTY_CAPSTONE, ...capstone.data })
+      })
+      .catch(() => {
+        /* offline: carry on with this device's copy */
+      })
+    return () => {
+      live = false
+    }
+  }, [student, setCapstone])
   const c = calcs(d)
-  const opt = OPTIONS.find((o) => o.id === d.option)
 
   return (
     <div className="space-y-4">
@@ -114,38 +126,12 @@ export default function Capstone({ level, lesson }: InteractiveProps) {
             </label>
           </div>
 
-          <article className="card space-y-3 p-6" id="report">
-            <div className="text-sm font-bold text-muted">Renewable Energy for Young Explorers · Capstone project</div>
-            <h2 className="text-3xl font-extrabold">{opt ? `${opt.emoji} ${opt.title}` : 'My green project'}{d.site ? `: ${d.site}` : ''}</h2>
-            <div className="text-sm">By {name || 'Explorer'} · {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-            <Section title="1. Proposal" text={d.proposal} />
-            <section>
-              <h3 className="text-xl font-bold">2. Data</h3>
-              <ul className="list-disc pl-5">
-                <li>Electricity use: {d.monthlyUnits} units a month</li>
-                <li>Available area: {d.roofArea} m²</li>
-                <li>Electricity price: ₹{d.tariff} per unit</li>
-                <li>Budget: {inr(d.budget)}</li>
-              </ul>
-              {d.location && <p className="mt-1">{d.location}</p>}
-            </section>
-            <section>
-              <h3 className="text-xl font-bold">3. Calculations</h3>
-              <ul className="list-disc pl-5">
-                <li>Solar size: {c.daily.toFixed(1)} units/day ÷ 4 = <strong>{c.kw} kW</strong></li>
-                <li>Roof area needed: {c.kw} × 9 m² ≈ <strong>{c.roofNeed} m²</strong> ({c.fits ? 'fits' : 'does not fit'})</li>
-                <li>Cost after subsidy: <strong>{inr(c.pb.net)}</strong></li>
-                <li>Saving per year: <strong>{inr(c.pb.firstYearSaving)}</strong>; simple payback ≈ <strong>{c.pb.simplePayback.toFixed(1)} years</strong></li>
-                <li>CO₂ avoided: about <strong>{Math.round(d.monthlyUnits * 12 * 0.7)} kg a year</strong></li>
-              </ul>
-              {d.assumptions && <p className="mt-1"><strong>Assumptions:</strong> {d.assumptions}</p>}
-            </section>
-            <Section title="4. Conclusion" text={d.conclusion} />
-          </article>
+          <CapstoneReport d={d} name={name} />
 
           <div className="flex flex-wrap gap-2 print:hidden">
             <button className="btn-primary" onClick={() => window.print()}>🖨️ Print or save as PDF</button>
           </div>
+          {student && <HandIn ready={!!d.option && !!d.proposal.trim() && !!d.conclusion.trim()} />}
 
           <div className="card p-5 print:hidden">
             <h2 className="text-xl font-bold">👥 Peer review checklist</h2>
@@ -161,7 +147,7 @@ export default function Capstone({ level, lesson }: InteractiveProps) {
           </div>
 
           <div className="card p-5 print:hidden">
-            <h2 className="text-xl font-bold">🎯 Grade yourself with the rubric</h2>
+            <h2 className="text-xl font-bold">🎯 {student ? 'Check yourself with the rubric' : 'Grade yourself with the rubric'}</h2>
             <div className="mt-3 space-y-3">
               {RUBRIC.map((r) => (
                 <div key={r.id}>
@@ -174,7 +160,7 @@ export default function Capstone({ level, lesson }: InteractiveProps) {
                 </div>
               ))}
             </div>
-            <p className="mt-3 font-bold">Self-assessed score: {Math.round(rubricScore(d) * 100)}% <span className="text-sm font-normal text-muted">(your teacher's grade replaces this)</span></p>
+            <p className="mt-3 font-bold">Self-assessed score: {Math.round(rubricScore(d) * 100)}% <span className="text-sm font-normal text-muted">{student ? '(only a guide: your teacher gives the real mark)' : '(preview: students get their teacher\'s mark)'}</span></p>
           </div>
         </div>
       )}
@@ -201,11 +187,37 @@ function Box({ label, value, sub, warn }: { label: string; value: string; sub: s
   )
 }
 
-function Section({ title, text }: { title: string; text: string }) {
+/** Class students hand their project in, then see the teacher's mark here. */
+function HandIn({ ready }: { ready: boolean }) {
+  const { capstone, setCapstone } = useAccount()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const handIn = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      setCapstone(await pushCapstone(true))
+    } catch (e) {
+      setError(errorText(e))
+    }
+    setBusy(false)
+  }
+  const grade = capstone?.grade
+  const when = (t: number) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
   return (
-    <section>
-      <h3 className="text-xl font-bold">{title}</h3>
-      <p className="whitespace-pre-wrap">{text || <span className="text-muted">(not written yet)</span>}</p>
-    </section>
+    <div className="card space-y-3 border-leaf-500 p-5 print:hidden">
+      <h2 className="text-xl font-bold">📨 Hand in to your teacher</h2>
+      {capstone?.submittedAt ? <p>✅ Handed in on {when(capstone.submittedAt)}. {!grade && 'Your teacher has not marked it yet.'}</p> : <p>When your report is ready, send it to your teacher for a mark.</p>}
+      {grade && (
+        <div className="rounded-xl bg-leaf-50 p-4">
+          <div className="font-display text-2xl font-extrabold">Teacher's mark: {Math.round(rubricScore(grade) * 100)}%</div>
+          <ul className="mt-1 text-sm">{RUBRIC.map((r) => <li key={r.id}>{r.name}: {grade.rubric[r.id]}/4</li>)}</ul>
+          {grade.feedback && <p className="mt-2 whitespace-pre-wrap">💬 {grade.feedback}</p>}
+        </div>
+      )}
+      {!ready && <p className="text-sm text-muted">First choose a project, and write your proposal and conclusion.</p>}
+      {error && <p role="alert" className="font-bold text-red-700">{error}</p>}
+      <button className="btn-primary" disabled={!ready || busy} onClick={() => void handIn()}>{capstone?.submittedAt ? 'Hand in again' : 'Hand in my project'}</button>
+    </div>
   )
 }

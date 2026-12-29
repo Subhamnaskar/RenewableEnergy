@@ -76,9 +76,14 @@ export const MODULES: Module[] = [
       {
         id: '1.4',
         title: 'Clean air and a cooler planet',
-        format: 'Video',
+        format: 'Animated story',
         minutes: 8,
         kind: 'video',
+        scenes: {
+          junior: ['smoke', 'blanket', 'renewables', 'switchoff'],
+          middle: ['smoke', 'blanket', 'effects', 'renewables'],
+          senior: ['smoke', 'blanket', 'effects', 'renewables', 'lifecycle'],
+        },
         points: {
           junior: [
             'Burning coal, oil and gas makes smoke that dirties the air we breathe.',
@@ -151,9 +156,14 @@ export const MODULES: Module[] = [
       {
         id: '2.1',
         title: 'The sun: light and heat',
-        format: 'Video',
+        format: 'Animated story',
         minutes: 5,
         kind: 'video',
+        scenes: {
+          junior: ['sun', 'lightheat', 'plant', 'safety'],
+          middle: ['sun', 'lightheat', 'capture', 'darkshiny'],
+          senior: ['fusion', 'spectrum', 'thermalpv', 'angle'],
+        },
         points: {
           junior: [
             'The sun is a huge, hot ball of glowing gas.',

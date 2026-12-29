@@ -1,10 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { MODULES } from '../data/course'
 import { LEVELS } from '../data/types'
+import { useAccount } from '../lib/account'
+import { errorText } from '../lib/api'
 import { useProgress } from '../lib/progress'
 
 export default function Profile() {
   const p = useProgress()
+  const { user, leave } = useAccount()
+  const student = user?.role === 'student'
   const navigate = useNavigate()
   const lv = LEVELS.find((l) => l.id === p.level)!
 
@@ -16,7 +20,12 @@ export default function Profile() {
         <div className="text-4xl">{lv.emoji}</div>
         <div className="mt-1 font-display text-2xl font-bold">{p.name || 'Explorer'}</div>
         <div className="text-muted">{lv.name} · {lv.classes}</div>
-        <button className="btn-ghost mt-4" onClick={() => navigate('/')}>Change name or level</button>
+        {student && <div className="mt-1 text-muted">Class: {user.className}</div>}
+        {student && <p role="status" className="mt-2 font-bold">{p.saving === 'saved' ? '☁️ All progress saved online' : '⏳ Waiting to save online…'}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn-ghost" onClick={() => navigate('/')}>{student ? 'Change level' : 'Change name or level'}</button>
+          <button className="btn-ghost" onClick={() => leave().then(() => navigate('/login'), (e) => alert(errorText(e)))}>Sign out</button>
+        </div>
       </div>
 
       <div className="card p-5">
@@ -39,12 +48,9 @@ export default function Profile() {
         </div>
       </div>
 
-      <div className="card p-5">
-        <h2 className="text-xl font-bold">For teachers and parents</h2>
-        <label className="mt-3 flex items-center gap-3">
-          <input type="checkbox" className="h-5 w-5 accent-leaf-600" checked={p.previewAll} onChange={(e) => p.setPreviewAll(e.target.checked)} />
-          <span>Preview mode: unlock every module</span>
-        </label>
+      {!student && <div className="card p-5">
+        <h2 className="text-xl font-bold">For teachers</h2>
+        <p className="mt-2">Every module is unlocked for you, so you can look through the whole course.</p>
         <button
           className="btn-ghost mt-4 text-red-700"
           onClick={() => {
@@ -56,8 +62,8 @@ export default function Profile() {
         >
           Reset all progress
         </button>
-        <p className="mt-2 text-sm text-muted">Progress is saved on this device. Accounts that sync across devices come in a later build.</p>
-      </div>
+        <p className="mt-2 text-sm text-muted">Lessons you try yourself are saved only on this device. Students' progress is on your class page.</p>
+      </div>}
     </div>
   )
 }

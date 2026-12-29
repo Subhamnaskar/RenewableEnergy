@@ -7,8 +7,32 @@ Interactive learning site for Classes 1–10, built from the course content docu
 ```
 npm install
 npm run dev      # open http://localhost:5173
+npm run dev:api  # second terminal: accounts server and local database
 npm run build    # production build in dist/
 ```
+
+For accounts on your PC, first copy `dev.vars.example` to `.dev.vars` and fill it in.
+
+## Accounts
+
+- **Teachers** need the `TEACHER_CODE` to sign up. They create classes, see progress, mark projects, moderate the forum and reset PINs.
+- **Students** join with a class code, a nickname and a 6-number PIN. No email or phone number is collected.
+- Nobody can use the app without signing in. The gate is in the app itself: the lesson text is still part of the public site files and this repo, but students' data is protected on the server.
+- Work done offline is kept on the device and saved online when the connection returns.
+- Quiz scores are worked out in the browser, so they suit learning, not high-stakes exams.
+
+It runs on Cloudflare Pages Functions with a D1 database. To set it up online:
+
+```
+npx wrangler d1 create renewable-energy          # put the id in wrangler.toml
+npx wrangler d1 migrations apply renewable-energy --remote
+npx wrangler pages secret put PEPPER --project-name renewable-energy
+npx wrangler pages secret put TEACHER_CODE --project-name renewable-energy
+npm run build
+npx wrangler pages deploy dist --project-name renewable-energy --branch main
+```
+
+Never change `PEPPER` once people have accounts: every password and PIN would stop working.
 
 ## Where things live
 
@@ -19,22 +43,26 @@ npm run build    # production build in dist/
 | `src/interactives/` | One component per interactive lesson (sorting game, solar oven, wind site game…) |
 | `src/three/` | 3D models built in code with Three.js: `WindTurbine`, `SolarHouse`, the home-page `EnergyIsland`, and the shared `Scene3D` viewer |
 | `src/pages/` | Home/onboarding, course dashboard, module page, lesson player, quiz, profile |
-| `src/lib/progress.tsx` | Progress, unlocking and badges (saved in the browser for now) |
+| `src/lib/progress.tsx`, `progressData.ts` | Progress, unlocking and badges, saved on the device and online |
+| `src/lib/account.tsx`, `src/pages/Login.tsx` | Signing in and out |
+| `src/pages/Teacher.tsx`, `TeacherClass.tsx` | Teacher's classes, marking and forum |
+| `functions/api/` | The accounts server |
+| `migrations/` | Database tables |
 
 ## Status
 
 - All 8 modules are interactive, with Junior / Middle / Senior versions, and Modules 1–7 have quiz banks (5 random questions per attempt, 70% to pass).
 - 3D lessons (React Three Fiber, models built in code except 3.7, which loads `public/models/wind-power-plant.glb`): 2.3 rooftop solar house, 3.1 wind turbine, 3.2 wind types, 3.3 anemometer, 3.4 site-choice landscape, 3.7 turbine to substation (bonus), 4.1 hydro dam with pumped storage, 5.3 net metering over a day, 5.4 village microgrid, 7.3 exploded solar panel. The home page has a rotating 3D island.
 - Assessment: final exam (40 questions across all modules), weighted score (quizzes 30%, activities 20%, capstone 30%, final 20%), printable certificate at 70%.
-- Module 8 capstone: guided proposal, data sheet, calculator pack, printable report, peer checklist and self-graded rubric.
+- Module 8 capstone: guided proposal, data sheet, calculator pack, printable report, peer checklist and rubric. Class students hand it in and their teacher marks it.
 - Glossary of 75 terms at `/glossary`.
 - Lessons load on demand; devices without WebGL get 2D fallbacks for the rooftop lesson and a message elsewhere.
-- Teachers can unlock every module via **Profile → Preview mode**.
+- Every module is unlocked for teachers.
 - Lessons marked `bonus: true` in `course.ts` don't count towards unlocking, progress or the final score.
-- To add a real video, set `videoUrl` on a lesson in `course.ts`.
+- Lessons 1.4 and 2.1 are animated stories read aloud by the browser's own voice (`src/components/StoryScene.tsx`). To use a real video instead, set `videoUrl` on the lesson in `course.ts`.
 
 ## Before using with students
 
 - Kid-level text for Modules 3–8 was written from the course document and needs review by the course author.
 - India figures (energy mix, PM Surya Ghar subsidy, costs, tariffs) are rounded teaching numbers; check them against CEA, MNRE and the PM Surya Ghar portal.
-- Progress, forum posts and capstone work are saved in the browser only. Accounts, a shared class forum and teacher grading need a backend (planned: Firebase).
+- Accounts hold children's nicknames, progress, projects and forum posts. Check your school's rules on consent and privacy first.

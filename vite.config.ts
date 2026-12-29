@@ -4,4 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // `npm run dev:api` serves the accounts API here.
+  server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
 })

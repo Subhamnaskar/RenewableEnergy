@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { COURSE, MODULES } from '../data/course'
 import { LEVELS } from '../data/types'
-import { assessment, PASS } from '../lib/assessment'
+import { PASS, useAssessment } from '../lib/assessment'
 import { useProgress } from '../lib/progress'
 
 export default function Certificate() {
   const p = useProgress()
-  const a = assessment(p)
+  const a = useAssessment()
   const lv = LEVELS.find((l) => l.id === p.level)!
   const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -32,6 +32,7 @@ export default function Certificate() {
           <div className="flex flex-wrap gap-2 text-sm font-bold">
             <span className={`chip py-1 ${a.allModules ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.allModules ? '✓' : '○'} Modules {a.modulesDone}/8</span>
             <span className={`chip py-1 ${a.finalTaken ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.finalTaken ? '✓' : '○'} Final exam</span>
+            {a.projectBy === 'teacher' && <span className={`chip py-1 ${a.projectMarked ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.projectMarked ? '✓' : '○'} Project marked</span>}
             <span className={`chip py-1 ${a.total >= PASS ? 'bg-leaf-100 text-leaf-700' : 'bg-sun-100'}`}>{a.total >= PASS ? '✓' : '○'} {Math.round(PASS * 100)}% score</span>
           </div>
         </div>
@@ -59,14 +60,14 @@ export default function Certificate() {
       ) : (
         <div className="card p-6 text-center print:hidden">
           <div className="text-5xl">🔒</div>
-          <p className="mt-2 text-lg font-bold">Your certificate unlocks when all three ticks are green.</p>
+          <p className="mt-2 text-lg font-bold">Your certificate unlocks when every tick is green.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link to="/course" className="btn-ghost">Go to my course</Link>
             <Link to="/final-exam" className="btn-primary">Final exam</Link>
           </div>
         </div>
       )}
-      <p className="text-xs text-muted print:hidden">The capstone score is self-assessed for now; your teacher's grade replaces it once accounts are added.</p>
+      <p className="text-xs text-muted print:hidden">{a.projectBy === 'teacher' ? (a.projectMarked ? 'Your teacher marked your project.' : 'Your project counts once your teacher has marked it. Hand it in from lesson 8.4.') : 'This is a preview. For students, the project mark comes from their teacher.'}</p>
     </div>
   )
 }

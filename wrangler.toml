@@ -1,0 +1,10 @@
+name = "renewable-energy"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Accounts database. After `npx wrangler d1 create renewable-energy`, put its real id here.
+# PEPPER and TEACHER_CODE are secrets: .dev.vars on this PC, `wrangler pages secret put` online.
+[[d1_databases]]
+binding = "DB"
+database_name = "renewable-energy"
+database_id = "15322370-46b5-4dbc-bc89-e128fb6f6918"

@@ -1,109 +1,88 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { MODULES } from '../data/course'
-import { PASS_MARK, hasQuiz } from '../data/quizzes'
-import type { Lesson, Level, Module } from '../data/types'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Level } from '../data/types'
+import { useAccount } from './account'
+import { api, ApiError, onFlush } from './api'
+import { EMPTY, fingerprint, loadProgress, mergeProgress, readProgress, storeProgress, type ProgressReader, type ProgressState, type SavedProgress } from './progressData'
 
-/**
- * Learner progress, saved in the browser for now.
- * Phase 3 swaps this storage for Firebase without changing the hook's shape.
- */
-interface ProgressState {
-  name: string
-  level: Level | null
-  completed: string[]
-  quizBest: Record<number, number>
-  /** Teacher/demo switch that unlocks every module. */
-  previewAll: boolean
-}
-
-const KEY = 'yee-progress-v1'
-const EMPTY: ProgressState = { name: '', level: null, completed: [], quizBest: {}, previewAll: false }
-
-function load(): ProgressState {
-  try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? { ...EMPTY, ...JSON.parse(raw) } : EMPTY
-  } catch {
-    return EMPTY
-  }
-}
-
-interface ProgressApi extends ProgressState {
+/** Learner progress. Always saved in the browser, and online too for signed-in students. */
+interface ProgressApi extends ProgressState, ProgressReader {
+  /** Online saving for signed-in students; 'device' for teachers. */
+  saving: 'device' | 'saved' | 'waiting'
   setProfile: (name: string, level: Level) => void
-  setPreviewAll: (on: boolean) => void
   markLesson: (id: string) => void
-  isLessonDone: (id: string) => boolean
   recordQuiz: (moduleId: number, score: number) => void
-  lessonsFor: (m: Module) => Lesson[]
-  moduleProgress: (m: Module) => number
-  isModuleComplete: (m: Module) => boolean
-  isModuleUnlocked: (m: Module) => boolean
   reset: () => void
 }
 
 const Ctx = createContext<ProgressApi | null>(null)
 
+/** Starts afresh whenever a different person signs in. */
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ProgressState>(load)
+  const { user } = useAccount()
+  const student = user?.role === 'student' ? user : null
+  // Teachers look through every module; what they try stays on their device.
+  return <Provider key={student?.id ?? user?.role ?? 'guest'} student={student} previewAll={user?.role === 'teacher'}>{children}</Provider>
+}
+
+function Provider({ student, previewAll, children }: { student: { id: number; name: string } | null; previewAll: boolean; children: ReactNode }) {
+  const { serverProgress, expired } = useAccount()
+  const id = student?.id ?? null
+  const [state, setState] = useState<ProgressState>(() => {
+    const local = { ...loadProgress(id), previewAll }
+    if (!student) return local
+    return { ...(serverProgress ? mergeProgress(local, serverProgress) : local), name: student.name }
+  })
+  const [synced, setSynced] = useState(() => (serverProgress ? fingerprint(serverProgress) : ''))
+  const latest = useRef({ state, synced })
+  latest.current = { state, synced }
+
+  const push = useCallback(async () => {
+    const { state: s, synced: done } = latest.current
+    if (!id || !s.level || fingerprint(s) === done) return true
+    try {
+      const { progress } = await api<{ progress: SavedProgress }>('PUT', 'progress', { level: s.level, completed: s.completed, quizBest: s.quizBest }, document.visibilityState === 'hidden')
+      setSynced(fingerprint(progress))
+      // Another device may have finished more: bring it in, but keep a level just chosen here.
+      setState((now) => {
+        const merged = mergeProgress(now, { ...progress, level: now.level })
+        return fingerprint(merged) === fingerprint(now) ? now : merged
+      })
+      return true
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) expired()
+      return false
+    }
+  }, [id, expired])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-    } catch {
-      /* storage unavailable: progress lasts for this visit only */
-    }
-  }, [state])
+    if (id || previewAll) storeProgress(id, state)
+  }, [id, previewAll, state])
 
-  const lessonsFor = useCallback(
-    (m: Module) => m.lessons.filter((l) => !l.levels || !state.level || l.levels.includes(state.level)),
-    [state.level],
-  )
+  const dirty = !!id && fingerprint(state) !== synced
+  useEffect(() => {
+    if (!dirty) return
+    let timer = window.setTimeout(async function run() {
+      if (!(await push())) timer = window.setTimeout(run, 20_000)
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [dirty, state, push])
+  useEffect(() => onFlush(push), [push])
 
-  const isModuleComplete = useCallback(
-    (m: Module) => {
-      if (!m.ready) return false
-      const lessonsDone = lessonsFor(m).every((l) => l.bonus || state.completed.includes(l.id))
-      const quizPassed = !hasQuiz(m.id) || (state.quizBest[m.id] ?? 0) >= PASS_MARK
-      return lessonsDone && quizPassed
-    },
-    [lessonsFor, state.completed, state.quizBest],
-  )
-
-  const api = useMemo<ProgressApi>(() => {
-    const isModuleUnlocked = (m: Module) => {
-      if (state.previewAll || m.id === 1) return true
-      const prev = MODULES.find((x) => x.id === m.id - 1)
-      return prev ? isModuleComplete(prev) : true
-    }
-    return {
+  const value = useMemo<ProgressApi>(
+    () => ({
       ...state,
-      setProfile: (name, level) => setState((s) => ({ ...s, name, level })),
-      setPreviewAll: (on) => setState((s) => ({ ...s, previewAll: on })),
-      markLesson: (id) =>
-        setState((s) => (s.completed.includes(id) ? s : { ...s, completed: [...s.completed, id] })),
-      isLessonDone: (id) => state.completed.includes(id),
+      ...readProgress(state),
+      saving: !id ? 'device' : dirty ? 'waiting' : 'saved',
+      setProfile: (name, level) => setState((s) => ({ ...s, name: student?.name ?? name, level })),
+      markLesson: (lesson) => setState((s) => (s.completed.includes(lesson) ? s : { ...s, completed: [...s.completed, lesson] })),
       recordQuiz: (moduleId, score) =>
-        setState((s) => ({
-          ...s,
-          quizBest: { ...s.quizBest, [moduleId]: Math.max(score, s.quizBest[moduleId] ?? 0) },
-        })),
-      lessonsFor,
-      moduleProgress: (m) => {
-        const ls = lessonsFor(m).filter((l) => !l.bonus)
-        const steps = ls.length + (hasQuiz(m.id) ? 1 : 0)
-        if (!steps) return 0
-        const done =
-          ls.filter((l) => state.completed.includes(l.id)).length +
-          (hasQuiz(m.id) && (state.quizBest[m.id] ?? 0) >= PASS_MARK ? 1 : 0)
-        return done / steps
-      },
-      isModuleComplete,
-      isModuleUnlocked,
-      reset: () => setState(EMPTY),
-    }
-  }, [state, lessonsFor, isModuleComplete])
+        setState((s) => ({ ...s, quizBest: { ...s.quizBest, [moduleId]: Math.max(score, s.quizBest[moduleId] ?? 0) } })),
+      reset: () => setState({ ...EMPTY, previewAll }),
+    }),
+    [state, id, dirty, student, previewAll],
+  )
 
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
 export function useProgress() {

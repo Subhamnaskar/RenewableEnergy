@@ -3,14 +3,14 @@ import { MODULES } from '../data/course'
 import { LEVELS } from '../data/types'
 import { useProgress } from '../lib/progress'
 import ProgressRing from '../components/ProgressRing'
-import { assessment, PASS } from '../lib/assessment'
+import { PASS, useAssessment } from '../lib/assessment'
 
 export default function Course() {
   const p = useProgress()
   const lv = LEVELS.find((l) => l.id === p.level)!
   const completeCount = MODULES.filter((m) => p.isModuleComplete(m)).length
   const next = MODULES.find((m) => p.isModuleUnlocked(m) && !p.isModuleComplete(m) && m.ready)
-  const a = assessment(p)
+  const a = useAssessment()
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

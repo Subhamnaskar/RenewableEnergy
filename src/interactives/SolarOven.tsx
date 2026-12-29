@@ -121,10 +121,10 @@ function TempLogger({ series }: { series: string[] }) {
       <h2 className="text-xl font-bold">🌡️ Temperature log</h2>
       <p className="text-sm text-muted">Measure the temperature inside every 10 minutes and type it in. Your line graph draws itself.</p>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm">
+        <table className="w-full min-w-[560px] table-fixed text-sm">
           <thead>
             <tr>
-              <th className="p-1 text-left">Minutes</th>
+              <th className="w-28 p-1 text-left">Minutes</th>
               {TIMES.map((t) => <th key={t} className="p-1">{t}</th>)}
             </tr>
           </thead>

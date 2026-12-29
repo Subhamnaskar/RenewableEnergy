@@ -70,6 +70,11 @@ body {
   background-attachment: fixed;
 }
 
+/* Wide content scrolls inside its own box; it must never widen the page on phones. */
+#root {
+  overflow-x: clip;
+}
+
 ::selection {
   background: rgba(46, 242, 160, 0.35);
 }

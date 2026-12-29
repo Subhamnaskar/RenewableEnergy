@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { COURSE, MODULES } from '../data/course'
 import { LEVELS, type Level } from '../data/types'
+import { useAccount } from '../lib/account'
 import { useProgress } from '../lib/progress'
 
 const EnergyIsland = lazy(() => import('../three/EnergyIsland'))
@@ -9,6 +10,7 @@ const EnergyIsland = lazy(() => import('../three/EnergyIsland'))
 export default function Home() {
   const p = useProgress()
   const navigate = useNavigate()
+  const { user } = useAccount()
   const [name, setName] = useState(p.name)
   const [level, setLevel] = useState<Level | null>(p.level)
 
@@ -43,7 +45,7 @@ export default function Home() {
             <dl className="mt-8 grid max-w-lg grid-cols-4 gap-2">
               {[
                 ['08', 'Modules'],
-                ['50+', 'Lessons'],
+                [String(MODULES.reduce((n, m) => n + m.lessons.length, 0)), 'Lessons'],
                 ['10', '3D sims'],
                 ['03', 'Levels'],
               ].map(([n, label]) => (
@@ -70,7 +72,7 @@ export default function Home() {
           <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{p.level ? 'Update your explorer profile' : 'Create your explorer'}</h2>
           <label className="mt-5 block max-w-sm">
             <span className="text-sm font-bold text-muted">Call sign (your first name, optional)</span>
-            <input className="input mt-1" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="e.g. Asha" />
+            <input className="input mt-1" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="e.g. Asha" disabled={user?.role === 'student'} />
           </label>
           <div className="mt-6 text-sm font-bold text-muted">Choose your level</div>
           <div className="mt-2 grid gap-3 sm:grid-cols-3">

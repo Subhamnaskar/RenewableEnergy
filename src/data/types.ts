@@ -63,6 +63,11 @@ export type LessonKind =
   | 'capstone'
   | 'coming-soon'
 
+/** Illustrated scenes for animated stories, drawn in StoryScene.tsx. */
+export type StorySceneId =
+  | 'smoke' | 'blanket' | 'effects' | 'renewables' | 'switchoff' | 'lifecycle'
+  | 'sun' | 'lightheat' | 'plant' | 'safety' | 'capture' | 'darkshiny' | 'fusion' | 'spectrum' | 'thermalpv' | 'angle'
+
 export interface Lesson {
   id: string
   title: string
@@ -71,9 +76,11 @@ export interface Lesson {
   kind: LessonKind
   /** Short intro shown above the interactive. */
   intro?: ByLevel
-  /** Key points, used by video placeholders and reading lessons. */
+  /** Key points: the captions of an animated story. */
   points?: ByLevel<string[]>
-  /** YouTube embed or .mp4 link. Without it, video lessons show a placeholder. */
+  /** The scene for each point, in the same order. */
+  scenes?: ByLevel<StorySceneId[]>
+  /** YouTube embed or .mp4 link. Without it, the animated story plays. */
   videoUrl?: string
   /** Only show this lesson to some levels. */
   levels?: Level[]

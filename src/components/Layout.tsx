@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
+import { useAccount } from '../lib/account'
 import { useProgress } from '../lib/progress'
 import { LEVELS } from '../data/types'
 
@@ -12,6 +13,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function Layout() {
   const { name, level } = useProgress()
+  const { user } = useAccount()
   const { pathname } = useLocation()
   const lv = LEVELS.find((l) => l.id === level)
 
@@ -34,20 +36,32 @@ export default function Layout() {
               <span className="block font-hud text-[9px] tracking-[0.32em] text-cyan-300/80">EXPLORERS</span>
             </span>
           </Link>
-          {level && (
-            <nav className="ml-auto flex items-center gap-1 text-sm font-semibold">
-              <NavLink to="/course" className={navClass}>
-                My course
+          <nav className="ml-auto flex items-center gap-1 text-sm font-semibold">
+            {user?.role === 'teacher' && (
+              <NavLink to="/teacher" className={navClass}>
+                My classes
               </NavLink>
-              <NavLink to="/glossary" className={(s) => `hidden sm:block ${navClass(s)}`}>
-                Glossary
+            )}
+            {user && level && (
+              <>
+                <NavLink to="/course" className={navClass}>
+                  {user?.role === 'teacher' ? 'Course' : 'My course'}
+                </NavLink>
+                <NavLink to="/glossary" className={(s) => `hidden sm:block ${navClass(s)}`}>
+                  Glossary
+                </NavLink>
+                <NavLink to="/profile" aria-label="My profile" className={(s) => `flex items-center gap-1.5 ${navClass(s)}`}>
+                  <span aria-hidden>{lv?.emoji}</span>
+                  <span className="hidden max-w-28 truncate sm:inline">{name || 'Explorer'}</span>
+                </NavLink>
+              </>
+            )}
+            {!user && (
+              <NavLink to="/login" className={navClass}>
+                Sign in
               </NavLink>
-              <NavLink to="/profile" className={(s) => `flex items-center gap-1.5 ${navClass(s)}`}>
-                <span aria-hidden>{lv?.emoji}</span>
-                <span className="hidden max-w-28 truncate sm:inline">{name || 'Explorer'}</span>
-              </NavLink>
-            </nav>
-          )}
+            )}
+          </nav>
         </div>
         <div className="h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
       </header>
