@@ -123,7 +123,7 @@ export default function LessonPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
+    <div className="mx-auto max-w-4xl px-4 py-6 lg:px-8 lg:py-8">
       <div className="flex items-center justify-between gap-3 text-sm font-bold print:hidden">
         <Link to={`/module/${m.id}`} className="text-leaf-700 hover:underline">
           ← {m.emoji} Module {m.id}
@@ -133,7 +133,7 @@ export default function LessonPage() {
         </span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/5 print:hidden">
-        <div className="h-full rounded-full transition-all" style={{ width: `${((idx + 1) / lessons.length) * 100}%`, background: m.color, boxShadow: `0 0 12px ${m.color}` }} />
+        <div className="h-full rounded-full transition-all" style={{ width: `${((idx + 1) / lessons.length) * 100}%`, background: m.color }} />
       </div>
 
       <header className="mt-6 print:hidden">

@@ -29,7 +29,7 @@ function Provider({ student, previewAll, children }: { student: { id: number; na
   const id = student?.id ?? null
   const [state, setState] = useState<ProgressState>(() => {
     const local = { ...loadProgress(id), previewAll }
-    if (!student) return local
+    if (!student) return previewAll ? { ...local, level: local.level ?? 'middle' } : local
     return { ...(serverProgress ? mergeProgress(local, serverProgress) : local), name: student.name }
   })
   const [synced, setSynced] = useState(() => (serverProgress ? fingerprint(serverProgress) : ''))
@@ -77,7 +77,7 @@ function Provider({ student, previewAll, children }: { student: { id: number; na
       markLesson: (lesson) => setState((s) => (s.completed.includes(lesson) ? s : { ...s, completed: [...s.completed, lesson] })),
       recordQuiz: (moduleId, score) =>
         setState((s) => ({ ...s, quizBest: { ...s.quizBest, [moduleId]: Math.max(score, s.quizBest[moduleId] ?? 0) } })),
-      reset: () => setState({ ...EMPTY, previewAll }),
+      reset: () => setState((s) => ({ ...EMPTY, level: s.level, previewAll })),
     }),
     [state, id, dirty, student, previewAll],
   )

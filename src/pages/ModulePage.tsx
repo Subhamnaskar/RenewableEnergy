@@ -22,12 +22,12 @@ export default function ModulePage() {
   return (
     <div>
       <section style={{ background: `linear-gradient(180deg, ${m.color}26, transparent)` }}>
-        <div className="mx-auto max-w-5xl px-4 py-8">
-          <Link to="/course" className="text-sm font-bold text-leaf-700 hover:underline">← My course</Link>
+        <div className="mx-auto max-w-5xl px-4 py-6 lg:px-8 lg:py-10">
+          <Link to="/course" className="text-sm font-bold text-leaf-700 hover:underline">← All modules</Link>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <span className="text-6xl">{m.emoji}</span>
             <div className="flex-1">
-              <div className="text-sm font-bold uppercase tracking-wide text-muted">Module {m.id}</div>
+              <div className="font-semibold text-muted">Module {m.id}</div>
               <h1 className="text-3xl font-extrabold sm:text-4xl">{m.title}</h1>
             </div>
             {m.ready && <ProgressRing value={p.moduleProgress(m)} size={64} color={m.color} />}
@@ -36,7 +36,7 @@ export default function ModulePage() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-5xl gap-6 px-4 pb-12 lg:grid-cols-[1fr_300px]">
+      <div className="mx-auto grid max-w-5xl gap-6 px-4 pb-12 lg:px-8 xl:grid-cols-[1fr_300px]">
         <div className="space-y-6">
           {!m.ready && (
             <div className="card border-sun-300 bg-sun-100/60 p-4 text-sm">
@@ -64,7 +64,7 @@ export default function ModulePage() {
                         {l.format} · {l.minutes} min{l.bonus && ' · ⭐ Bonus'}
                       </div>
                     </div>
-                    {m.ready && <span className="text-leaf-700 font-bold">{done ? 'Review' : 'Start'} →</span>}
+                    {m.ready && <span className="text-leaf-700 font-bold">{done ? 'Review' : 'Start'}</span>}
                   </>
                 )
                 return (

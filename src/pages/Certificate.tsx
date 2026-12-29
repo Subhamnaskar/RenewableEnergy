@@ -11,7 +11,7 @@ export default function Certificate() {
   const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 lg:px-8 lg:py-10">
       <div className="print:hidden">
         <h1 className="text-3xl font-extrabold">My scores and certificate</h1>
         <p className="text-muted">A weighted score of {Math.round(PASS * 100)}% or more, with every module complete and the final exam taken, earns the certificate.</p>

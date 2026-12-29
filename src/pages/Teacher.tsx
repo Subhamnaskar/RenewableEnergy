@@ -12,7 +12,7 @@ interface ClassSummary {
 }
 
 export default function Teacher() {
-  const { user, leave } = useAccount()
+  const { user } = useAccount()
   const navigate = useNavigate()
   const [classes, setClasses] = useState<ClassSummary[] | null>(null)
   const [name, setName] = useState('')
@@ -35,11 +35,8 @@ export default function Teacher() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold">My classes</h1>
-        <button className="btn-ghost" onClick={() => leave().catch((e) => setError(errorText(e)))}>Sign out ({user.name})</button>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 lg:px-8 lg:py-10">
+      <h1 className="text-3xl font-extrabold">My classes</h1>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
 
       <form className="card flex flex-wrap items-end gap-3 p-5" onSubmit={create}>
@@ -65,7 +62,6 @@ export default function Teacher() {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted">To look through the lessons yourself, open <Link to="/" className="font-bold text-leaf-700 hover:underline">the course</Link>, then choose a level. Every module is unlocked for teachers.</p>
     </div>
   )
 }

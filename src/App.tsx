@@ -11,8 +11,7 @@ import Certificate from './pages/Certificate'
 import Glossary from './pages/Glossary'
 import Login from './pages/Login'
 import { useAccount } from './lib/account'
-import { useProgress } from './lib/progress'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
 
 const Teacher = lazy(() => import('./pages/Teacher'))
 const TeacherClass = lazy(() => import('./pages/TeacherClass'))
@@ -24,11 +23,6 @@ function NeedsAccount() {
   return user && !recoveryCode ? <Outlet /> : <Navigate to="/login" replace state={{ from: pathname }} />
 }
 
-function NeedsProfile({ children }: { children: ReactNode }) {
-  const { level } = useProgress()
-  return level ? children : <Navigate to="/" replace />
-}
-
 export default function App() {
   return (
     <Routes>
@@ -36,13 +30,13 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route element={<NeedsAccount />}>
           <Route index element={<Home />} />
-          <Route path="course" element={<NeedsProfile><Course /></NeedsProfile>} />
-          <Route path="module/:moduleId" element={<NeedsProfile><ModulePage /></NeedsProfile>} />
-          <Route path="module/:moduleId/lesson/:lessonId" element={<NeedsProfile><LessonPage /></NeedsProfile>} />
-          <Route path="module/:moduleId/quiz" element={<NeedsProfile><QuizPage /></NeedsProfile>} />
-          <Route path="profile" element={<NeedsProfile><Profile /></NeedsProfile>} />
-          <Route path="final-exam" element={<NeedsProfile><FinalExam /></NeedsProfile>} />
-          <Route path="certificate" element={<NeedsProfile><Certificate /></NeedsProfile>} />
+          <Route path="course" element={<Course />} />
+          <Route path="module/:moduleId" element={<ModulePage />} />
+          <Route path="module/:moduleId/lesson/:lessonId" element={<LessonPage />} />
+          <Route path="module/:moduleId/quiz" element={<QuizPage />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="final-exam" element={<FinalExam />} />
+          <Route path="certificate" element={<Certificate />} />
           <Route path="teacher" element={<Suspense><Teacher /></Suspense>} />
           <Route path="teacher/class/:classId" element={<Suspense><TeacherClass /></Suspense>} />
           <Route path="glossary" element={<Glossary />} />

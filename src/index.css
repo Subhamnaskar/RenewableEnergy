@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Futuristic "mission control" theme.
+ * Calm dark theme: flat panels, one green accent, yellow for "look here".
  * Colour tokens are tuned for a dark UI; legacy light-palette names (e.g. sun-100, red-50)
  * are remapped to dark tints so every component re-skins without per-file changes.
  * `white` is the panel colour and `black` is the overlay colour (so bg-black/5 = a light tint).
@@ -12,10 +12,10 @@
   --font-hud: "Orbitron", "Exo 2", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-paper: #050a17;
+  --color-paper: #071122;
   --color-ink: #e6f1ff;
-  --color-muted: #8fa6c6;
-  --color-white: #0c1730;
+  --color-muted: #a3b6d1;
+  --color-white: #0f1c36;
   --color-black: #ffffff;
 
   --color-leaf-50: #08261f;
@@ -60,14 +60,6 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   background-color: var(--color-paper);
-  background-image:
-    radial-gradient(1200px 600px at 10% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(139, 92, 246, 0.14), transparent 60%),
-    radial-gradient(1000px 700px at 50% 120%, rgba(46, 242, 160, 0.1), transparent 60%),
-    linear-gradient(rgba(125, 211, 252, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(125, 211, 252, 0.05) 1px, transparent 1px);
-  background-size: auto, auto, auto, 44px 44px, 44px 44px;
-  background-attachment: fixed;
 }
 
 /* Wide content scrolls inside its own box; it must never widen the page on phones. */
@@ -85,11 +77,13 @@ h1, h2, h3, h4 {
   letter-spacing: 0.01em;
 }
 
-h1 {
-  background: linear-gradient(90deg, #ffffff 0%, #9be7ff 55%, #6ff7c0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+h1, h2 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sun-400);
+  outline-offset: 2px;
 }
 
 /* Scrollbars */
@@ -102,12 +96,7 @@ h1 {
 @utility card {
   border-radius: 1.1rem;
   border: 1px solid rgba(125, 211, 252, 0.16);
-  background-color: color-mix(in oklab, var(--color-white) 72%, transparent);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
-  backdrop-filter: blur(14px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 32px -16px rgba(0, 0, 0, 0.8);
+  background-color: var(--color-white);
 }
 
 @utility btn {
@@ -118,19 +107,17 @@ h1 {
 @utility btn-primary {
   @apply btn;
   color: #03121f;
-  background-image: linear-gradient(135deg, #2ef2a0, #22d3ee);
-  box-shadow: 0 0 0 1px rgba(46, 242, 160, 0.5), 0 0 22px -4px rgba(46, 242, 160, 0.6);
+  background-color: var(--color-leaf-500);
   &:hover {
-    box-shadow: 0 0 0 1px rgba(46, 242, 160, 0.8), 0 0 30px -2px rgba(46, 242, 160, 0.8);
+    background-color: #6bf7bd;
   }
 }
 @utility btn-sun {
   @apply btn;
   color: #1a1203;
-  background-image: linear-gradient(135deg, #ffd166, #f59e0b);
-  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5), 0 0 22px -4px rgba(251, 191, 36, 0.55);
+  background-color: var(--color-sun-400);
   &:hover {
-    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.8), 0 0 30px -2px rgba(251, 191, 36, 0.75);
+    background-color: #fcd672;
   }
 }
 @utility btn-ghost {
@@ -139,8 +126,7 @@ h1 {
   background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(125, 211, 252, 0.18);
   &:hover {
-    border-color: rgba(34, 211, 238, 0.6);
-    box-shadow: 0 0 18px -6px rgba(34, 211, 238, 0.7);
+    background-color: rgba(255, 255, 255, 0.12);
   }
 }
 
@@ -156,11 +142,31 @@ h1 {
   border: 1px solid rgba(125, 211, 252, 0.22);
   &:focus {
     border-color: var(--color-cyan);
-    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 0 18px -4px rgba(34, 211, 238, 0.6);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25);
   }
   &::placeholder {
     color: #5b7090;
   }
+}
+
+/* Slide-in menu on phones. <dialog> keeps keyboard focus inside and closes with Escape. */
+.drawer {
+  margin: 0;
+  height: 100dvh;
+  max-height: none;
+  width: min(320px, 86vw);
+  max-width: none;
+  color: var(--color-ink);
+  background: var(--color-white);
+}
+.drawer[open] {
+  animation: drawer-in 0.2s ease-out;
+}
+.drawer::backdrop {
+  background: rgba(2, 6, 16, 0.7);
+}
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
 }
 
 /* Heads-up-display frame: corner brackets around 3D views and hero panels. */
@@ -201,10 +207,6 @@ h1 {
   border: 1px solid rgba(34, 211, 238, 0.3);
 }
 
-@utility glow-text {
-  text-shadow: 0 0 18px rgba(46, 242, 160, 0.55);
-}
-
 /* Illustrations drawn as SVG keep their light "display screen" so original colours stay readable. */
 svg[role="img"]:not(.no-screen) {
   background: linear-gradient(180deg, #eaf4ff, #d6e8fb);
@@ -242,21 +244,8 @@ svg[role="img"]:not(.no-screen) {
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
 
-@keyframes scan {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
-}
-.scanline::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, rgba(34, 211, 238, 0.08) 50%, transparent 100%);
-  animation: scan 6s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .flow-line, .pop, .live-dot, .scanline::after { animation: none; }
+  .flow-line, .pop, .live-dot, .drawer[open] { animation: none; }
 }
 
 /* ---------- Print: back to plain light colours for reports and certificates ---------- */
@@ -279,8 +268,8 @@ svg[role="img"]:not(.no-screen) {
   }
   html { color-scheme: light; }
   body { background: #fff; }
-  h1 { -webkit-text-fill-color: currentColor; background: none; color: #0c3b22; }
-  .card { backdrop-filter: none; box-shadow: none; border-color: #ddd; background-image: none; }
+  h1 { color: #0c3b22; }
+  .card { border-color: #ddd; }
 }
 
 /* Charts (Recharts) on the dark theme */

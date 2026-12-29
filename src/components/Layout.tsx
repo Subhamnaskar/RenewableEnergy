@@ -1,79 +1,82 @@
+import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
 import { useAccount } from '../lib/account'
-import { useProgress } from '../lib/progress'
-import { LEVELS } from '../data/types'
+import Icon, { type IconName } from './Icon'
+import Sidebar, { Brand } from './Sidebar'
 
-const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg border px-3 py-1.5 transition ${
-    isActive
-      ? 'border-cyan-400/60 bg-cyan-400/10 text-cyan-200 shadow-[0_0_16px_-4px_rgba(34,211,238,0.8)]'
-      : 'border-transparent text-ink/80 hover:border-cyan-400/30 hover:text-ink'
-  }`
+const TABS: Record<'student' | 'teacher', { to: string; icon: IconName; label: string }[]> = {
+  student: [
+    { to: '/', icon: 'home', label: 'Dashboard' },
+    { to: '/course', icon: 'path', label: 'My course' },
+    { to: '/certificate', icon: 'award', label: 'Scores' },
+  ],
+  teacher: [
+    { to: '/teacher', icon: 'users', label: 'My classes' },
+    { to: '/course', icon: 'path', label: 'Course' },
+    { to: '/glossary', icon: 'words', label: 'Glossary' },
+  ],
+}
 
+/** App frame: sidebar on computers; bottom tabs and a slide-in menu on phones and tablets. */
 export default function Layout() {
-  const { name, level } = useProgress()
   const { user } = useAccount()
   const { pathname } = useLocation()
-  const lv = LEVELS.find((l) => l.id === level)
+  const menu = useRef<HTMLDialogElement>(null)
+  const closeMenu = () => menu.current?.close()
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    menu.current?.close()
   }, [pathname])
 
+  // The sidebar replaces the menu on wide screens.
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const close = () => wide.matches && menu.current?.close()
+    wide.addEventListener('change', close)
+    return () => wide.removeEventListener('change', close)
+  }, [])
+
+  if (!user) return <Outlet />
+
+  const tab = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold'
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-cyan-400/15 bg-paper/70 backdrop-blur-xl print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-          <Link to="/" className="group flex items-center gap-2.5">
-            <span className="relative grid h-9 w-9 place-items-center rounded-xl border border-cyan-400/40 bg-cyan-400/10 shadow-[0_0_18px_-4px_rgba(34,211,238,0.9)]">
-              <img src="/sun.svg" alt="" className="h-6 w-6 transition group-hover:rotate-45" />
-            </span>
-            <span className="leading-none">
-              <span className="block font-hud text-[15px] font-extrabold tracking-[0.14em] text-ink">
-                ENERGY<span className="text-leaf-500 glow-text">X</span>
-              </span>
-              <span className="block font-hud text-[9px] tracking-[0.32em] text-cyan-300/80">EXPLORERS</span>
-            </span>
-          </Link>
-          <nav className="ml-auto flex items-center gap-1 text-sm font-semibold">
-            {user?.role === 'teacher' && (
-              <NavLink to="/teacher" className={navClass}>
-                My classes
-              </NavLink>
-            )}
-            {user && level && (
-              <>
-                <NavLink to="/course" className={navClass}>
-                  {user?.role === 'teacher' ? 'Course' : 'My course'}
-                </NavLink>
-                <NavLink to="/glossary" className={(s) => `hidden sm:block ${navClass(s)}`}>
-                  Glossary
-                </NavLink>
-                <NavLink to="/profile" aria-label="My profile" className={(s) => `flex items-center gap-1.5 ${navClass(s)}`}>
-                  <span aria-hidden>{lv?.emoji}</span>
-                  <span className="hidden max-w-28 truncate sm:inline">{name || 'Explorer'}</span>
-                </NavLink>
-              </>
-            )}
-            {!user && (
-              <NavLink to="/login" className={navClass}>
-                Sign in
-              </NavLink>
-            )}
-          </nav>
-        </div>
-        <div className="h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
+    <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] print:block">
+      <a href="#content" className="btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-2.5">Skip to the page</a>
+
+      <aside className="sticky top-0 hidden h-dvh border-r border-black/10 bg-white lg:block print:hidden">
+        <Sidebar />
+      </aside>
+
+      <header className="flex items-center px-4 pt-4 lg:hidden print:hidden">
+        <Link to="/" aria-label="Young Energy Explorers, go to the start page"><Brand /></Link>
       </header>
-      <main className="flex-1">
+
+      <main id="content" tabIndex={-1} className="min-w-0 pb-24 outline-none lg:min-h-dvh lg:pb-8 print:pb-0">
         <Outlet />
       </main>
-      <footer className="border-t border-cyan-400/10 py-6 text-center text-sm text-muted print:hidden">
-        <span className="hud-tag mr-2">
-          <span className="live-dot" /> Safety
-        </span>
-        Every experiment is done with an adult nearby.
-      </footer>
+
+      <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+        {TABS[user.role].map((t) => (
+          <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => `${tab} ${isActive || (t.to === '/course' && pathname.startsWith('/module')) ? 'text-leaf-500' : 'text-muted'}`}>
+            <Icon name={t.icon} className="h-6 w-6" />
+            {t.label}
+          </NavLink>
+        ))}
+        <button className={`${tab} text-muted`} aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+          <Icon name="menu" className="h-6 w-6" />
+          Menu
+        </button>
+      </nav>
+
+      <dialog ref={menu} aria-label="Menu" className="drawer lg:hidden" onClick={(e) => (e.target === e.currentTarget || (e.target as HTMLElement).closest('a')) && closeMenu()}>
+        <div className="relative h-full">
+          <button className="absolute top-5 right-3 z-10 grid h-11 w-11 place-items-center rounded-xl hover:bg-black/10" aria-label="Close menu" onClick={closeMenu}>
+            <Icon name="close" />
+          </button>
+          <Sidebar />
+        </div>
+      </dialog>
     </div>
   )
 }

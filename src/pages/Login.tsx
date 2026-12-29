@@ -1,11 +1,18 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import LevelPicker from '../components/LevelPicker'
+import { Brand } from '../components/Sidebar'
+import StoryScene from '../components/StoryScene'
 import { COURSE } from '../data/course'
-import { LEVELS, type Level } from '../data/types'
+import type { Level } from '../data/types'
 import { useAccount } from '../lib/account'
 import { errorText } from '../lib/api'
 import { loadCapstone } from '../lib/capstone'
 import { useProgress } from '../lib/progress'
+
+// Only computers show the 3D island, so phones never download the 3D engine here.
+const EnergyIsland = lazy(() => import('../three/EnergyIsland'))
+const picture = <div className="overflow-hidden rounded-2xl"><StoryScene id="renewables" playing /></div>
 
 type Mode = 'join' | 'student' | 'teacher' | 'signup' | 'reset'
 
@@ -27,10 +34,10 @@ function Field({ label, hint, ...input }: { label: string; hint?: ReactNode } & 
   )
 }
 
-/** Where to go after signing in. Teacher pages are no use to students, so they start at the course. */
+/** Where to go after signing in. Teacher pages are no use to students, so they start at the dashboard. */
 function landing(role: 'teacher' | 'student', from?: string) {
   if (role === 'teacher') return from && from !== '/' ? from : '/teacher'
-  return from && from !== '/' && !from.startsWith('/teacher') ? from : '/course'
+  return from && from !== '/' && !from.startsWith('/teacher') ? from : '/'
 }
 
 export default function Login() {
@@ -40,6 +47,7 @@ export default function Login() {
   const [mode, setMode] = useState<Mode>('student')
   const [level, setLevel] = useState<Level | null>(p.level)
   const [carry, setCarry] = useState(false)
+  const [wide] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const guestWork = p.completed.length > 0 || Object.keys(p.quizBest).length > 0 || loadCapstone().option !== null
@@ -85,8 +93,14 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 px-4 py-8">
-      <p className="text-lg text-muted">Welcome to <strong className="text-ink">{COURSE.title}</strong>. Sign in to start learning.</p>
+    <div className="mx-auto grid min-h-dvh max-w-6xl items-center gap-12 px-4 py-6 lg:grid-cols-2 lg:px-8">
+      <section className="hidden lg:block">
+        <h2 className="text-4xl font-extrabold">{COURSE.title}</h2>
+        <p className="mt-3 max-w-md text-lg text-muted">Spin a wind turbine, build a solar oven and plan your own green project.</p>
+        <div className="mt-8">{wide && <Suspense fallback={picture}><EnergyIsland fallback={picture} /></Suspense>}</div>
+      </section>
+      <main className="mx-auto w-full max-w-lg space-y-4">
+      <Brand />
       <div className="flex gap-2" role="group" aria-label="Who are you?">
         <button className={`flex-1 ${student ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={student} onClick={() => go('student')}>🎒 Student</button>
         <button className={`flex-1 ${student ? 'btn-ghost' : 'btn-primary'}`} aria-pressed={!student} onClick={() => go('teacher')}>🧑‍🏫 Teacher</button>
@@ -105,13 +119,7 @@ export default function Login() {
                 <Field name="pin2" label="Type the PIN again" type="password" inputMode="numeric" pattern="[0-9]{6}" title="6 numbers" maxLength={6} autoComplete="new-password" />
                 <fieldset>
                   <legend className="font-bold">Your level</legend>
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {LEVELS.map((l) => (
-                      <button type="button" key={l.id} aria-pressed={level === l.id} onClick={() => setLevel(l.id)} className={`btn border-2 ${level === l.id ? 'border-leaf-500 bg-leaf-50' : 'border-black/10 bg-white'}`}>
-                        {l.emoji} {l.name} <span className="text-sm text-muted">{l.classes}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <div className="mt-1"><LevelPicker value={level} onChange={setLevel} /></div>
                 </fieldset>
                 {guestWork && (
                   <label className="flex items-start gap-3">
@@ -142,6 +150,7 @@ export default function Login() {
         {(mode === 'signup' || mode === 'reset') && <button className="hover:underline" onClick={() => go('teacher')}>← Back to teacher sign in</button>}
       </div>
       {student && <p className="text-sm text-muted">No class code? Ask your teacher for one. You need it to use this website.</p>}
+      </main>
     </div>
   )
 }

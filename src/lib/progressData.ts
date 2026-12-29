@@ -49,6 +49,8 @@ export function mergeProgress<T extends SavedProgress>(a: T, b: SavedProgress): 
 export const fingerprint = (p: SavedProgress) =>
   JSON.stringify([p.level, [...p.completed].sort(), Object.entries(p.quizBest).sort(([a], [b]) => a.localeCompare(b))])
 
+export type NextStep = { kind: 'lesson'; module: Module; lesson: Lesson } | { kind: 'quiz'; module: Module } | { kind: 'finished' }
+
 /** Everything the app works out from saved progress. Also used for each student on the teacher's page. */
 export function readProgress(state: SavedProgress & { previewAll?: boolean }) {
   const isLessonDone = (id: string) => state.completed.includes(id)
@@ -67,6 +69,15 @@ export function readProgress(state: SavedProgress & { previewAll?: boolean }) {
     if (!steps) return 0
     return (ls.filter((l) => isLessonDone(l.id)).length + (hasQuiz(m.id) && quizPassed(m) ? 1 : 0)) / steps
   }
-  return { quizBest: state.quizBest, isLessonDone, lessonsFor, isModuleComplete, isModuleUnlocked, moduleProgress }
+  /** The next unfinished lesson or quiz, in course order. */
+  const nextStep = (): NextStep => {
+    for (const module of MODULES) {
+      if (isModuleComplete(module)) continue
+      const lesson = lessonsFor(module).find((l) => !l.bonus && !isLessonDone(l.id))
+      return lesson ? { kind: 'lesson', module, lesson } : { kind: 'quiz', module }
+    }
+    return { kind: 'finished' }
+  }
+  return { nextStep, quizBest: state.quizBest, isLessonDone, lessonsFor, isModuleComplete, isModuleUnlocked, moduleProgress }
 }
 export type ProgressReader = ReturnType<typeof readProgress>

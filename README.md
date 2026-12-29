@@ -41,8 +41,9 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 | `src/data/course.ts` | All 8 modules, lessons, outcomes and level-specific text |
 | `src/data/quizzes.ts` | Quiz question banks (5 questions drawn at random per attempt, 70% to pass) |
 | `src/interactives/` | One component per interactive lesson (sorting game, solar oven, wind site game…) |
-| `src/three/` | 3D models built in code with Three.js: `WindTurbine`, `SolarHouse`, the home-page `EnergyIsland`, and the shared `Scene3D` viewer |
-| `src/pages/` | Home/onboarding, course dashboard, module page, lesson player, quiz, profile |
+| `src/three/` | 3D models built in code with Three.js: `WindTurbine`, `SolarHouse`, the sign-in page `EnergyIsland`, and the shared `Scene3D` viewer |
+| `src/pages/` | Login, student dashboard, course, module page, lesson player, quiz, scores, profile, teacher area |
+| `src/components/` | App frame (`Layout`: sidebar on computers, bottom tabs and a slide-in menu on phones), `Sidebar`, `Icon` and shared parts |
 | `src/lib/progress.tsx`, `progressData.ts` | Progress, unlocking and badges, saved on the device and online |
 | `src/lib/account.tsx`, `src/pages/Login.tsx` | Signing in and out |
 | `src/pages/Teacher.tsx`, `TeacherClass.tsx` | Teacher's classes, marking and forum |
@@ -52,7 +53,7 @@ Never change `PEPPER` once people have accounts: every password and PIN would st
 ## Status
 
 - All 8 modules are interactive, with Junior / Middle / Senior versions, and Modules 1–7 have quiz banks (5 random questions per attempt, 70% to pass).
-- 3D lessons (React Three Fiber, models built in code except 3.7, which loads `public/models/wind-power-plant.glb`): 2.3 rooftop solar house, 3.1 wind turbine, 3.2 wind types, 3.3 anemometer, 3.4 site-choice landscape, 3.7 turbine to substation (bonus), 4.1 hydro dam with pumped storage, 5.3 net metering over a day, 5.4 village microgrid, 7.3 exploded solar panel. The home page has a rotating 3D island.
+- 3D lessons (React Three Fiber, models built in code except 3.7, which loads `public/models/wind-power-plant.glb`): 2.3 rooftop solar house, 3.1 wind turbine, 3.2 wind types, 3.3 anemometer, 3.4 site-choice landscape, 3.7 turbine to substation (bonus), 4.1 hydro dam with pumped storage, 5.3 net metering over a day, 5.4 village microgrid, 7.3 exploded solar panel. The sign-in page shows a rotating 3D island on computers.
 - Assessment: final exam (40 questions across all modules), weighted score (quizzes 30%, activities 20%, capstone 30%, final 20%), printable certificate at 70%.
 - Module 8 capstone: guided proposal, data sheet, calculator pack, printable report, peer checklist and rubric. Class students hand it in and their teacher marks it.
 - Glossary of 75 terms at `/glossary`.

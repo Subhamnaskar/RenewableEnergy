@@ -9,7 +9,7 @@ export default function Glossary() {
   const list = GLOSSARY.filter((g) => (!mod || g.module === mod) && (!term || g.term.toLowerCase().includes(term) || g.def.toLowerCase().includes(term))).sort((a, b) => a.term.localeCompare(b.term))
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-6 lg:px-8 lg:py-10">
       <h1 className="text-3xl font-extrabold">📖 Glossary</h1>
       <p className="text-muted">{GLOSSARY.length} energy words, explained simply.</p>
       <input className="input mt-4" placeholder="Search for a word…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the glossary" />

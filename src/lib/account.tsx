@@ -29,7 +29,8 @@ interface AccountApi {
   recoverySaved: () => void
   /** Sign in, join or sign up. `carry` copies this device's guest work into a new student account. */
   enter: (path: string, body: unknown, carry?: boolean) => Promise<void>
-  leave: () => Promise<void>
+  /** Resolves to false if the person chose to stay signed in. */
+  leave: () => Promise<boolean>
   /** The server no longer accepts this session. Work on this device is kept for the next sign-in. */
   expired: () => void
 }
@@ -104,7 +105,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       },
       leave: async () => {
         const saved = await flushAll()
-        if (!saved && !confirm('Some work has not been saved online yet. If you sign out now, it will be lost. Sign out anyway?')) return
+        if (!saved && !confirm('Some work has not been saved online yet. If you sign out now, it will be lost. Sign out anyway?')) return false
         await api('POST', 'logout')
         if (session?.user?.role === 'student') {
           // Shared computers: leave nothing behind for the next person.
@@ -113,6 +114,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         }
         setNotice('')
         open({ user: null })
+        return true
       },
     }),
     [session, notice, open, expired],

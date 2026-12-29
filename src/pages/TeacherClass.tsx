@@ -89,7 +89,7 @@ export default function TeacherClass() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-8">
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 lg:px-8 lg:py-10">
       <Link to="/teacher" className="text-sm font-bold text-leaf-700 hover:underline print:hidden">← My classes</Link>
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <h1 className="min-w-0 text-3xl font-extrabold break-words">{c.name}</h1>
