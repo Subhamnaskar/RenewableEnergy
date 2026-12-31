@@ -34,10 +34,10 @@ export default function DuckCurve({ level }: InteractiveProps) {
         </label>
         <div className="mt-3 h-80">
           <ResponsiveContainer>
-            <ComposedChart data={data} margin={{ right: 12 }}>
+            <ComposedChart data={data} margin={{ right: 20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#ffffff14" />
-              <XAxis dataKey="h" interval={3} />
-              <YAxis domain={[0, PEAK_DEMAND + 10]} unit=" GW" width={60} />
+              <XAxis interval="equidistantPreserveStart" minTickGap={14} dataKey="h" />
+              <YAxis domain={[0, PEAK_DEMAND + 10]} unit=" GW" width={78} />
               <Tooltip />
               <Legend />
               <Area type="monotone" dataKey="solar" name="Solar" stroke="#f59e0b" fill="#f59e0b44" />

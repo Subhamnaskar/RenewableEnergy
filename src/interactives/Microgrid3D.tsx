@@ -115,8 +115,8 @@ export default function Microgrid3D({ level }: InteractiveProps) {
             <ResponsiveContainer>
               <ComposedChart data={chart} margin={{ right: 12 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#ffffff14" />
-                <XAxis dataKey="label" interval={5} />
-                <YAxis yAxisId="kw" unit=" kW" width={52} />
+                <XAxis interval="equidistantPreserveStart" minTickGap={14} dataKey="label" />
+                <YAxis yAxisId="kw" unit=" kW" width={68} />
                 <YAxis yAxisId="pct" orientation="right" unit="%" domain={[0, 100]} width={44} />
                 <Tooltip />
                 <Area yAxisId="kw" dataKey="solar" name="Solar (kW)" stroke="#f59e0b" fill="#f59e0b44" />

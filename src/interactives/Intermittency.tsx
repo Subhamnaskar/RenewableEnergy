@@ -29,10 +29,10 @@ export default function Intermittency({ level }: InteractiveProps) {
       <div className="card p-4">
         <div className="h-80">
           <ResponsiveContainer>
-            <ComposedChart data={data} margin={{ right: 12 }}>
+            <ComposedChart data={data} margin={{ right: 20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#ffffff14" />
-              <XAxis dataKey="h" interval={3} />
-              <YAxis unit=" MW" width={60} />
+              <XAxis interval="equidistantPreserveStart" minTickGap={14} dataKey="h" />
+              <YAxis unit=" MW" width={78} />
               <Tooltip />
               <Legend />
               <Area type="monotone" dataKey="wind" stackId="s" name="Wind" stroke="#2f8fe0" fill="#2f8fe055" />

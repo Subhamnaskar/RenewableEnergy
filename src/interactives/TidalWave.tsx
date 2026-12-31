@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
+import { Dots, useStillIfAsked } from './motion'
 
 /** Tides repeat roughly every 12 h 25 min. */
 const PERIOD = 12.42
@@ -24,51 +25,62 @@ export default function TidalWave({ level }: InteractiveProps) {
 
   const diff = sea - basin
   const flowing = Math.abs(diff) > 0.15
-  const seaY = 140 - sea * 40
-  const basinY = 140 - basin * 40
+  const svg = useStillIfAsked()
+  const seaY = 240 - sea * 28
+  const basinY = 240 - basin * 28
   const timeLabel = `${Math.floor(hour) % 24}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`
 
   return (
     <div className="space-y-4">
       <div className="card overflow-hidden p-0">
-        <svg viewBox="0 0 560 240" className="w-full" role="img" aria-label="Tidal barrage between the sea and a basin, with a turbine in the wall">
-          <rect width="560" height="240" fill="#dff1ff" />
-          <circle cx="500" cy="40" r="18" fill="#f8fafc" stroke="#cbd5e1" />
-          <text x="500" y="75" textAnchor="middle" fontSize="11" fontWeight="700">🌙 pulls the tides</text>
-          {/* sea */}
-          <rect x="0" y={seaY} width="270" height={240 - seaY} fill="#2f8fe0" />
-          {/* basin */}
-          <rect x="290" y={basinY} width="270" height={240 - basinY} fill="#5fb4f0" />
-          {/* barrage */}
-          <rect x="268" y="60" width="24" height="180" fill="#94a3b8" />
-          <circle cx="280" cy="200" r="16" fill="#334155" />
-          <g transform="translate(280 200)">
+        <svg ref={svg} viewBox="790 134 724 271" className="block w-full" role="img" aria-label="Tidal barrage between the sea and a basin, with a turbine in the wall">
+          <image href="/ui/tide-sky.webp" x="788" y="133" width="728" height="273" />
+
+          {/* the buoy floats, and the sea covers its foot */}
+          <g transform={`translate(0 ${seaY - 229})`}>
             <g>
+              <animateTransform attributeName="transform" type="translate" values="0 -3;0 5;0 -3" dur="2.4s" repeatCount="indefinite" />
+              <image href="/ui/tide-buoy.webp" x="914" y="180" width="48" height="52" />
+              <text x="938" y="174" textAnchor="middle" fontSize="17" fontWeight="800" fill="#0b1f4d">Wave buoy</text>
+            </g>
+          </g>
+
+          {/* one strip of water, shown twice: sea on the left, basin on the right */}
+          <svg x="788" y={seaY - 17} width="371" height={423 - seaY} viewBox="6 0 371 194" preserveAspectRatio="none">
+            <image href="/ui/tide-water.webp" width="728" height="194">
+              <animate attributeName="x" values="-6;6;-6" dur="6s" repeatCount="indefinite" />
+            </image>
+          </svg>
+          <svg x="1194" y={basinY - 17} width="322" height={423 - basinY} viewBox="411 0 311 194" preserveAspectRatio="none">
+            <image href="/ui/tide-water.webp" width="728" height="194">
+              <animate attributeName="x" values="-2;5;-2" dur="7s" repeatCount="indefinite" />
+            </image>
+          </svg>
+
+          {/* water rushing through, from the higher side to the lower side */}
+          {flowing && (
+            <>
+              <path d={diff > 0 ? 'M1050 321 H1118' : 'M1304 321 H1236'} stroke="#fff" strokeWidth="6" className="flow-line" />
+              <path d={diff > 0 ? 'M1116 305 L1144 321 L1116 337 Z' : 'M1238 305 L1210 321 L1238 337 Z'} fill="#fff" />
+              <Dots path={diff > 0 ? 'M1200 321 Q1250 318 1310 332' : 'M1154 321 Q1104 318 1044 332'} n={5} dur={1.5} r={4} fill="#dff4ff" />
+            </>
+          )}
+          <circle cx="1177" cy="321" r="26" fill="#16202c" stroke={flowing ? '#ffd23c' : '#05090e'} strokeWidth="4" />
+          <g transform="translate(1177 321)">
+            <g key={flowing ? Math.sign(diff) : 0}>
               {flowing && <animateTransform attributeName="transform" type="rotate" from="0" to={diff > 0 ? 360 : -360} dur="1s" repeatCount="indefinite" />}
-              <rect x="-14" y="-2" width="28" height="4" fill="#fbbf24" />
-              <rect x="-2" y="-14" width="4" height="28" fill="#fbbf24" />
+              {[25, 115, 205, 295].map((a) => <path key={a} d="M-2 0 L-5 -20 H4 L2 0 Z" transform={`rotate(${a})`} fill="#ffcf1f" />)}
+              <circle r="4" fill="#ff9d00" />
             </g>
           </g>
           {flowing && (
-            <path
-              d={diff > 0 ? 'M200 200 L250 200' : 'M360 200 L310 200'}
-              stroke="#fff"
-              strokeWidth="4"
-              markerEnd="url(#arrow)"
-              className="flow-line"
-            />
+            <text x="1177" y="160" textAnchor="middle" fontSize="24">⚡<animate attributeName="opacity" values="1;0.35;1" dur="1.2s" repeatCount="indefinite" /></text>
           )}
-          <defs>
-            <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
-              <path d="M0 0 L8 4 L0 8 Z" fill="#fff" />
-            </marker>
-          </defs>
-          <text x="130" y="230" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">Open sea</text>
-          <text x="420" y="230" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">Basin</text>
-          {/* wave buoy */}
-          <g transform={`translate(80 ${seaY - 6 + Math.sin(hour * 12) * 5})`}>
-            <rect x="-10" y="-14" width="20" height="16" rx="4" fill="#facc15" stroke="#a16207" />
-            <text x="0" y="-20" textAnchor="middle" fontSize="10" fontWeight="800">wave buoy</text>
+
+          <text x="1384" y="178" fontSize="17" fontWeight="800" fill="#0b1f4d">pulls the tides</text>
+          <g fontSize="22" fontWeight="800" fill="#fff" textAnchor="middle">
+            <text x="955" y="368">Open sea</text>
+            <text x="1357" y="368">Basin</text>
           </g>
         </svg>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
+import { Steam, useStillIfAsked } from './motion'
 
 const MAX_DEPTH = 4
 /** About 25–30 °C per km in normal rock; much more near volcanic areas. */
@@ -28,7 +29,9 @@ export default function Geothermal({ level }: InteractiveProps) {
 
   const temp = tempAt(depth, hotSpot)
   const running = temp >= 150
-  const px = (km: number) => 70 + (km / MAX_DEPTH) * 170
+  const px = (km: number) => 241 + km * 38
+  const svg = useStillIfAsked()
+  const end = px(depth)
 
   return (
     <div className="space-y-4">
@@ -38,44 +41,66 @@ export default function Geothermal({ level }: InteractiveProps) {
       </div>
 
       <div className="card overflow-hidden p-0">
-        <svg viewBox="0 0 560 270" className="w-full" role="img" aria-label="Cross-section of the ground with wells drilled down to hot rock and a power plant on top">
+        <svg ref={svg} viewBox="22 133 726 273" className="block w-full" role="img" aria-label="Cross-section of the ground with wells drilled down to hot rock and a power plant on top">
           <defs>
-            <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a16207" />
-              <stop offset="0.5" stopColor="#7c2d12" />
-              <stop offset="1" stopColor={hotSpot ? '#ef4444' : '#9a3412'} />
+            <linearGradient id="cool-rock" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#8a3a06" stopOpacity="0" />
+              <stop offset="0.3" stopColor="#8a3a06" />
+              <stop offset="1" stopColor="#6b2a08" />
             </linearGradient>
+            <radialGradient id="hot-rock"><stop offset="0" stopColor="#fff27a" stopOpacity="0.9" /><stop offset="1" stopColor="#ffb300" stopOpacity="0" /></radialGradient>
           </defs>
-          <rect width="560" height="70" fill="#dff1ff" />
-          <rect y="70" width="560" height="200" fill="url(#ground)" />
-          {hotSpot && <ellipse cx="420" cy="270" rx="200" ry="70" fill="#f97316" opacity="0.6" />}
-          {/* power plant */}
-          <rect x="230" y="30" width="90" height="40" fill={running ? '#fff3dc' : '#e5e7eb'} stroke="#57534e" strokeWidth="2" />
-          <text x="275" y="55" textAnchor="middle" fontSize="12" fontWeight="800">{running ? '⚡ Power plant' : 'Plant (off)'}</text>
-          {running && (
-            <g>
-              <ellipse cx="335" cy="22" rx="14" ry="8" fill="#fff" opacity="0.9"><animate attributeName="cy" values="26;6" dur="2s" repeatCount="indefinite" /><animate attributeName="opacity" values="0.9;0" dur="2s" repeatCount="indefinite" /></ellipse>
-            </g>
-          )}
-          {/* wells */}
-          <line x1="250" y1="70" x2="250" y2={px(depth)} stroke="#38bdf8" strokeWidth="7" />
-          <line x1="300" y1="70" x2="300" y2={px(depth)} stroke="#ef4444" strokeWidth="7" />
-          {running && (
-            <>
-              <line x1="250" y1="72" x2="250" y2={px(depth)} stroke="#e0f2fe" strokeWidth="3" className="flow-line" />
-              <line x1="300" y1={px(depth)} x2="300" y2="72" stroke="#fecaca" strokeWidth="3" className="flow-line" />
-              <path d={`M250 ${px(depth)} Q275 ${px(depth) + 18} 300 ${px(depth)}`} stroke="#fde68a" strokeWidth="4" fill="none" className="flow-line" />
-            </>
-          )}
-          {/* depth scale */}
-          {[0, 1, 2, 3, 4].map((k) => (
-            <g key={k}>
-              <line x1="20" x2="34" y1={px(k)} y2={px(k)} stroke="#fff" strokeWidth="2" />
-              <text x="40" y={px(k) + 4} fontSize="11" fill="#fff" fontWeight="700">{k} km</text>
+          <image href="/ui/geothermal.webp" x="22" y="133" width="726" height="273" />
+          {/* the hot rock breathes; an ordinary place has none */}
+          <ellipse cx="560" cy="406" rx="230" ry="52" fill="url(#hot-rock)">
+            <animate attributeName="opacity" values="0.25;0.9;0.25" dur="3.2s" repeatCount="indefinite" />
+          </ellipse>
+          <rect x="22" y="300" width="726" height="106" fill="url(#cool-rock)" style={{ opacity: hotSpot ? 0 : 1, transition: 'opacity 0.6s' }} />
+
+          {/* wells: cold water goes down the blue one, hot water comes up the red one */}
+          <g strokeLinecap="round" fill="none">
+            <path d={`M385 235 V${end}`} stroke="#0b3f77" strokeWidth="12" />
+            <path d={`M432 235 V${end}`} stroke="#7f1010" strokeWidth="12" />
+            <path d={`M385 235 V${end}`} stroke="#38bdf8" strokeWidth="7" />
+            <path d={`M432 235 V${end}`} stroke={running ? '#ff5a3c' : '#c98a7a'} strokeWidth="7" />
+            {running && (
+              <>
+                <path d={`M385 ${end} Q408 ${end + 18} 432 ${end}`} stroke="#ffe066" strokeWidth="5" className="flow-line" />
+                <path d={`M385 237 V${end}`} stroke="#e8f8ff" strokeWidth="3" className="flow-line" />
+                <path d={`M432 ${end} V237`} stroke="#fff1c9" strokeWidth="3" className="flow-line" />
+              </>
+            )}
+          </g>
+          {drilling && [385, 432].map((x) => (
+            <g key={x} transform={`translate(${x} ${end + 4})`}>
+              <g>
+                <animateTransform attributeName="transform" type="translate" values="0 0;0 3;0 0" dur="0.18s" repeatCount="indefinite" />
+                <path d="M-9 -3 H9 L0 12 Z" fill="#e5e7eb" stroke="#475569" strokeWidth="1.5" />
+              </g>
+              {[-1, 1].map((d) => (
+                <circle key={d} r="2.5" fill="#ffd9a0">
+                  <animate attributeName="cx" values={`0;${d * 20}`} dur="0.4s" repeatCount="indefinite" />
+                  <animate attributeName="cy" values="6;-8" dur="0.4s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="1;0" dur="0.4s" repeatCount="indefinite" />
+                </circle>
+              ))}
             </g>
           ))}
-          <text x="140" y="95" fontSize="11" fill="#fff" fontWeight="800">⬇ cold water in</text>
-          <text x="312" y="95" fontSize="11" fill="#fff" fontWeight="800">⬆ hot water / steam out</text>
+
+          {/* power plant */}
+          {running && <Steam x={453} y={170} rise={30} />}
+          <path d="M443 192 L446 170 H460 L463 192 Z" fill="#9ca3af" stroke="#6b7280" strokeWidth="2" />
+          {running && <rect x="345" y="194" width="125" height="37" rx="2" fill="#ffe27a" />}
+          <text x="407" y="219" textAnchor="middle" fontSize="17" fontWeight="800" fill="#1b1b1b">{running ? '⚡ Plant (on)' : 'Plant (off)'}</text>
+
+          <g fill="#fff" fontWeight="800" stroke="#4a1c02" strokeWidth="3" paintOrder="stroke">
+            {[0, 1, 2, 3, 4].map((k) => (
+              <text key={k} x="70" y={px(k) + 6} fontSize="17">{k} km</text>
+            ))}
+            <text x="366" y="274" textAnchor="end" fontSize="17">⬇ cold water in</text>
+            <text x="450" y="274" fontSize="17">⬆ hot water / steam out</text>
+          </g>
+          {[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M44 ${px(k)} H62`} stroke="#fff" strokeWidth="3" />)}
         </svg>
       </div>
 

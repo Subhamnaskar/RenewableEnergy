@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
+import { Dots, useStillIfAsked } from './motion'
 
 const COLOURS = [
   { name: 'Grey hydrogen', dot: '#94a3b8', from: 'Natural gas', co2: 'High CO₂', note: 'Most hydrogen made today.' },
@@ -25,46 +26,66 @@ export default function Hydrogen({ level }: InteractiveProps) {
   }, [sun])
 
   const bubbles = Math.round(sun / 15)
+  const on = sun >= 10
+  const pace = 5 - sun / 33
+  const empty = 164 * (1 - Math.min(100, h2) / 100)
+  const svg = useStillIfAsked()
 
   return (
     <div className="space-y-4">
       <div className="card p-4">
-        <svg viewBox="0 0 560 250" className="w-full" role="img" aria-label="A solar panel powers an electrolyser that splits water into hydrogen and oxygen">
-          <circle cx="60" cy="45" r={18 + sun / 10} fill="#fbbf24" opacity={0.25 + sun / 140} />
-          <circle cx="60" cy="45" r="18" fill="#fbbf24" />
-          <g transform="translate(30 120) skewX(-15)">
-            <rect width="110" height="50" fill="#1d4f8c" stroke="#9cc9f0" strokeWidth="2" />
-            {[1, 2, 3].map((k) => <line key={k} x1={k * 27.5} y1="0" x2={k * 27.5} y2="50" stroke="#9cc9f0" />)}
+        <svg ref={svg} viewBox="789 472 727 225" className="block w-full rounded-xl" role="img" aria-label="A solar panel powers an electrolyser that splits water into hydrogen and oxygen">
+          <defs>
+            <radialGradient id="h2-sun"><stop offset="0.4" stopColor="#ffd84a" stopOpacity="0.8" /><stop offset="1" stopColor="#ffc02e" stopOpacity="0" /></radialGradient>
+            <clipPath id="h2-tank"><rect x="1430" y="518" width="58" height="164" rx="29" /></clipPath>
+          </defs>
+          <image href="/ui/hydrogen.webp" x="789" y="472" width="727" height="225" />
+          <g opacity={sun / 100}>
+            <circle cx="874" cy="525" r="66" fill="url(#h2-sun)">
+              <animate attributeName="r" values="58;76;58" dur="3s" repeatCount="indefinite" />
+            </circle>
+            {on && [[850, 566, 838, 640], [880, 568, 880, 640], [905, 560, 930, 630]].map(([a, b, c, d]) => (
+              <Dots key={a} path={`M${a} ${b} L${c} ${d}`} n={3} dur={1.8} r={4} fill="#fff" stroke="#ff9d00" />
+            ))}
           </g>
-          {/* wires */}
-          <path d="M150 140 L230 140 L230 70 L300 70" stroke="#ef4444" strokeWidth="4" fill="none" className={sun > 9 ? 'flow-line' : ''} />
-          <path d="M150 160 L250 160 L250 90 L420 90 L420 70" stroke="#1c2a24" strokeWidth="4" fill="none" />
-          {/* tank */}
-          <rect x="270" y="80" width="190" height="140" rx="8" fill="#dff1ff" stroke="#1d5f9c" strokeWidth="3" />
-          <rect x="273" y="120" width="184" height="97" fill="#93c5fd" opacity="0.7" />
-          {/* electrodes */}
-          <rect x="295" y="70" width="10" height="130" fill="#ef4444" />
-          <rect x="415" y="70" width="10" height="130" fill="#1c2a24" />
-          <text x="300" y="235" textAnchor="middle" fontSize="11" fontWeight="800">O₂ side</text>
-          <text x="420" y="235" textAnchor="middle" fontSize="11" fontWeight="800">H₂ side</text>
+
+          {/* wires: the red one feeds the oxygen rod, the black one comes back from the hydrogen rod */}
+          <g fill="none" strokeWidth="6" strokeLinejoin="round">
+            <path d="M980 597 H1064 V492 H1327 V520" stroke="#1f2937" />
+            <path d="M969 630 H1095 V508 H1161 V520" stroke="#e11d1d" />
+          </g>
+          {on && (
+            <g key={sun}>
+              <Dots path="M969 630 H1095 V508 H1161 V520" n={7} dur={pace} r={3.5} fill="#ffe27a" />
+              <Dots path="M1327 520 V492 H1064 V597 H980" n={9} dur={pace * 1.4} r={3.5} fill="#ffe27a" />
+            </g>
+          )}
+
           {/* bubbles: twice as many H2 as O2 */}
           {Array.from({ length: bubbles }).map((_, k) => (
-            <g key={k}>
-              <circle cx={318 + (k % 3) * 6} r="4" fill="#fff" stroke="#ef4444">
-                <animate attributeName="cy" values="200;120" dur={`${1.6 + (k % 4) * 0.3}s`} begin={`${k * 0.4}s`} repeatCount="indefinite" />
-              </circle>
-              {[0, 1].map((j) => (
-                <circle key={j} cx={392 + j * 8 + (k % 2) * 4} r="4" fill="#fff" stroke="#16a34a">
-                  <animate attributeName="cy" values="200;120" dur={`${1.2 + (k % 3) * 0.3}s`} begin={`${k * 0.3 + j * 0.15}s`} repeatCount="indefinite" />
+            <g key={k} fill="#fff" fillOpacity="0.85" strokeWidth="2">
+              {[{ x: 1184 + (k % 3) * 13, c: '#e11d1d', t: 2.4 + (k % 4) * 0.3, b: k * 0.55 }, { x: 1266 + (k % 4) * 12, c: '#0f9d58', t: 1.9 + (k % 3) * 0.3, b: k * 0.45 }, { x: 1272 + ((k + 2) % 4) * 11, c: '#0f9d58', t: 2.1 + (k % 3) * 0.3, b: k * 0.45 + 0.25 }].map((q, j) => (
+                <circle key={j} cx={q.x} r={5 + ((k + j) % 2)} stroke={q.c}>
+                  <animate attributeName="cy" values="656;582" dur={`${q.t}s`} begin={`${-q.b}s`} repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0;1;1;0" dur={`${q.t}s`} begin={`${-q.b}s`} repeatCount="indefinite" />
                 </circle>
               ))}
             </g>
           ))}
-          <text x="365" y="105" textAnchor="middle" fontSize="13" fontWeight="800">Water (H₂O)</text>
-          {/* storage */}
-          <rect x="490" y="70" width="50" height="150" rx="25" fill="#f0fdf4" stroke="#16a34a" strokeWidth="3" />
-          <rect x="493" y={217 - Math.min(144, (h2 % 100) * 1.44)} width="44" height={Math.min(144, (h2 % 100) * 1.44)} rx="20" fill="#86efac" />
-          <text x="515" y="60" textAnchor="middle" fontSize="11" fontWeight="800">H₂ tank</text>
+
+          {/* hydrogen pipe and the tank filling up */}
+          <path d="M1350 566 V554 H1430" fill="none" stroke="#0b6b36" strokeWidth="8" strokeLinejoin="round" />
+          <path d="M1350 566 V554 H1430" fill="none" stroke="#4fd67f" strokeWidth="4" strokeLinejoin="round" />
+          {on && <Dots path="M1350 566 V554 H1430" n={4} dur={1.8} r={3.5} fill="#fff" stroke="#0f9d58" />}
+          <rect x="1428" y="518" width="62" height={empty} fill="#eafaf0" opacity="0.88" clipPath="url(#h2-tank)" />
+
+          <rect x="1133" y="673" width="228" height="22" rx="7" fill="#dfeefa" />
+          <g fontWeight="800" fill="#141414" textAnchor="middle" fontSize="17">
+            <text x="1246" y="558">Water (H₂O)</text>
+            <text x="1168" y="690">O₂ side</text>
+            <text x="1326" y="690">H₂ side</text>
+            <text x="1459" y="505">H₂ tank</text>
+          </g>
         </svg>
         <label className="mt-2 block">
           <span className="font-bold">☀️ Sunshine on the panel: {sun}%</span>
