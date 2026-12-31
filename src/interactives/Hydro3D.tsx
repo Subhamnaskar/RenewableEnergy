@@ -55,6 +55,8 @@ const INFO: Record<DamPart, { name: string; emoji: string; text: Record<Level, s
 }
 
 export default function Hydro3D({ level }: InteractiveProps) {
+  // the plant is wide, so phones start further back
+  const [narrow] = useState(() => window.innerWidth < 640)
   const [mode, setMode] = useState<DamMode>('generate')
   const [gate, setGate] = useState(0.6)
   const [water, setWater] = useState(6)
@@ -85,9 +87,15 @@ export default function Hydro3D({ level }: InteractiveProps) {
   return (
     <div className="space-y-4">
       <Scene3D
-        camera={[14, 21, 26]}
-        target={[0, 2, 1]}
-        maxDistance={55}
+        camera={narrow ? [0, 15.5, 48] : [0, 10.1, 30]}
+        target={[0, 2.4, -4]}
+        minDistance={22}
+        maxDistance={62}
+        maxPolar={1.35}
+        minPolar={0.45}
+        shadowSize={34}
+        sun={[-20, 34, 26]}
+        blueSky
         labels={DAM_PARTS.map((p, k) => ({
           id: `d-${p}`,
           text: String(k + 1),
@@ -97,6 +105,7 @@ export default function Hydro3D({ level }: InteractiveProps) {
           onClick: () => pick(p),
         }))}
       >
+        <ambientLight intensity={0.45} />
         <HydroDam level={water} mode={mode} gate={gate} active={active} onPick={pick} labels />
       </Scene3D>
 

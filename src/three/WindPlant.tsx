@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { reducedMotion } from '../interactives/motion'
 import { Anchor } from './Scene3D'
+import { NetFence, type FenceLine } from './Pieces'
 import TurbineModel from './TurbineModel'
 import { Grove, hillY, Meadow, SkyRound, type Thing } from './WindFarmScenery'
 
@@ -156,72 +157,12 @@ function prepare(source: THREE.Object3D) {
   return scene
 }
 
-/** Steel fence along the front, the left side and beside the road: posts, two rails and see-through mesh. */
-const FENCES: [number, number, number, number][] = [
+/** Along the front, the left side and beside the road. */
+const FENCES: FenceLine[] = [
   [26.2, -18.6, -22, -18.6],
   [26.2, -18.6, 26.2, 60],
   [-49, -16, -49, 53],
 ]
-const FENCE_H = 2.7
-function Fence() {
-  const posts = useMemo(
-    () =>
-      FENCES.flatMap(([x1, z1, x2, z2]) => {
-        const n = Math.round(Math.hypot(x2 - x1, z2 - z1) / 3)
-        return Array.from({ length: n + 1 }, (_, k) => [x1 + ((x2 - x1) * k) / n, z1 + ((z2 - z1) * k) / n])
-      }),
-    [],
-  )
-  const ref = useRef<THREE.InstancedMesh>(null)
-  const net = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 32
-    const g = c.getContext('2d')!
-    g.strokeStyle = '#eef2f5'
-    g.lineWidth = 3
-    g.strokeRect(0, 0, 32, 32)
-    const t = new THREE.CanvasTexture(c)
-    t.wrapS = t.wrapT = THREE.RepeatWrapping
-    return t
-  }, [])
-  useEffect(() => () => net.dispose(), [net])
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4()
-    posts.forEach(([x, z], k) => ref.current?.setMatrixAt(k, m.makeTranslation(x, FENCE_H / 2 - 0.6, z)))
-    if (ref.current) ref.current.instanceMatrix.needsUpdate = true
-  }, [posts])
-  return (
-    <>
-      <instancedMesh ref={ref} args={[undefined, undefined, posts.length]} castShadow frustumCulled={false}>
-        <cylinderGeometry args={[0.12, 0.12, FENCE_H, 6]} />
-        <meshStandardMaterial color="#c5ccd2" />
-      </instancedMesh>
-      {FENCES.map(([x1, z1, x2, z2]) => {
-        const length = Math.hypot(x2 - x1, z2 - z1)
-        return (
-          <group key={`${x1} ${z1} ${x2}`} position={[(x1 + x2) / 2, 0, (z1 + z2) / 2]} rotation-y={Math.atan2(z1 - z2, x2 - x1)}>
-            {[-0.3, FENCE_H - 0.7].map((y) => (
-              <mesh key={y} position-y={y}>
-                <boxGeometry args={[length, 0.12, 0.12]} />
-                <meshStandardMaterial color="#d5dbe0" />
-              </mesh>
-            ))}
-            <mesh position-y={FENCE_H / 2 - 0.6}>
-              <planeGeometry args={[length, FENCE_H]} onUpdate={(g) => {
-                const uv = g.getAttribute('uv')
-                if (g.userData.tiled) return
-                g.userData.tiled = true
-                for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * length * 2.2, uv.getY(i) * FENCE_H * 2.2)
-              }} />
-              <meshBasicMaterial map={net} transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} />
-            </mesh>
-          </group>
-        )
-      })}
-    </>
-  )
-}
-
 /** Way of the white car: up one lane, round at the end and back down the other. */
 const LANE = 1.7
 const ROAD_X = -38
@@ -340,7 +281,7 @@ export default function WindPlant({ wind, flow, onReady }: Props) {
       <group scale={SCALE} position={PLACE}>
         <primitive object={plant} />
         <TurbineModel wind={wind} position={[TURBINE.x, -0.6, TURBINE.z]} rotationY={Math.PI - 0.12} scale={TURBINE.scale} />
-        <Fence />
+        <NetFence lines={FENCES} />
         <Car />
         <Flow flow={flow} />
         {PLANT_PARTS.map((p) => (

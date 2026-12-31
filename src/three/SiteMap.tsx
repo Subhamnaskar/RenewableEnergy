@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { Cottage } from './CoastScenery'
+import { Bars, chance, Stones, surface, tiled, type Stick, type Vec } from './Pieces'
 import { Grove, type Thing } from './WindFarmScenery'
 
 /** The block of land: half its width, back edge, front edge and underside. Measured from the picture. */
@@ -32,40 +33,6 @@ export function siteY(x: number, z: number) {
   const g = grassEnd(x)
   const coast = z < g ? 0 : z < s ? SEA_Y * ((z - g) / (s - g)) : SEA_Y - (z - s) * 0.25
   return 7.2 * m + crags + forest + lake + coast
-}
-
-type Vec = [number, number, number]
-/** Surface over a grid of nu × nv points; u runs to the right and v to the front. */
-function surface(nu: number, nv: number, at: (u: number, v: number) => Vec, uvOf: (p: Vec, u: number, v: number) => [number, number], colourOf?: (p: Vec, v: number) => number[]) {
-  const pos: number[] = []
-  const uv: number[] = []
-  const colour: number[] = []
-  const index: number[] = []
-  for (let j = 0; j <= nv; j++)
-    for (let i = 0; i <= nu; i++) {
-      const p = at(i / nu, j / nv)
-      pos.push(...p)
-      uv.push(...uvOf(p, i / nu, j / nv))
-      if (colourOf) colour.push(...colourOf(p, j / nv))
-      if (i && j) {
-        const b = j * (nu + 1) + i
-        const a = b - nu - 1
-        index.push(a - 1, b - 1, a, a, b - 1, b)
-      }
-    }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  if (colourOf) g.setAttribute('color', new THREE.Float32BufferAttribute(colour, colour.length / (pos.length / 3)))
-  g.setIndex(index)
-  g.computeVertexNormals()
-  return g
-}
-
-const tiled = (t: THREE.Texture) => {
-  t.colorSpace = THREE.SRGBColorSpace
-  t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping
-  t.anisotropy = 8
 }
 
 /** The picture is seen from high up, so its sky fills the view from 19 to 64 degrees below the horizon. */
@@ -238,12 +205,6 @@ function Water() {
   )
 }
 
-/** Same numbers every time, so nothing jumps about between visits. */
-const chance = (n: number) => {
-  const s = Math.sin(n * 127.1) * 43758.5453
-  return s - Math.floor(s)
-}
-
 /** Stones round the lake, on the beach and on the mountain. */
 const STONES = [
   ...Array.from({ length: 84 }, (_, k) => {
@@ -261,60 +222,6 @@ const STONES = [
     return { x: PEAK.x + Math.cos(a) * 5.2 * r, z: Math.max(BACK + 0.6, PEAK.z + Math.sin(a) * 4 * r), s: 0.15 + chance(k + 800) * 0.4 }
   }),
 ]
-
-function Stones() {
-  const map = useTexture('/ui/site-rock.webp', tiled)
-  const ref = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    const o = new THREE.Object3D()
-    STONES.forEach(({ x, z, s }, k) => {
-      o.position.set(x, siteY(x, z) + s * 0.25, z)
-      o.rotation.set(chance(k) * 3, chance(k + 50) * 6, 0)
-      o.scale.set(s * 1.25, s * 0.85, s)
-      o.updateMatrix()
-      ref.current?.setMatrixAt(k, o.matrix)
-    })
-    if (ref.current) ref.current.instanceMatrix.needsUpdate = true
-  }, [])
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, STONES.length]} castShadow receiveShadow frustumCulled={false}>
-      <dodecahedronGeometry args={[1, 0]} />
-      <meshStandardMaterial map={map} color="#e4e2ea" roughness={1} flatShading />
-    </instancedMesh>
-  )
-}
-
-const WOOD = '#8b6846'
-type Stick = { from: Vec; to: Vec; r?: number; color?: string }
-/** Straight sticks between pairs of points, drawn together. */
-function Bars({ sticks }: { sticks: Stick[] }) {
-  const ref = useRef<THREE.InstancedMesh>(null)
-  useLayoutEffect(() => {
-    const o = new THREE.Object3D()
-    const up = new THREE.Vector3(0, 1, 0)
-    sticks.forEach(({ from, to, r = 0.05, color = WOOD }, k) => {
-      const a = new THREE.Vector3(...from)
-      const d = new THREE.Vector3(...to).sub(a)
-      const length = d.length()
-      o.position.copy(a).addScaledVector(d, 0.5)
-      o.quaternion.setFromUnitVectors(up, d.normalize())
-      o.scale.set(r, length, r)
-      o.updateMatrix()
-      ref.current?.setMatrixAt(k, o.matrix)
-      ref.current?.setColorAt(k, new THREE.Color(color))
-    })
-    const m = ref.current
-    if (!m) return
-    m.instanceMatrix.needsUpdate = true
-    if (m.instanceColor) m.instanceColor.needsUpdate = true
-  }, [sticks])
-  return (
-    <instancedMesh ref={ref} args={[undefined, undefined, sticks.length]} castShadow frustumCulled={false}>
-      <cylinderGeometry args={[1, 1, 1, 6]} />
-      <meshStandardMaterial roughness={0.9} />
-    </instancedMesh>
-  )
-}
 
 function fence(x1: number, z1: number, x2: number, z2: number): Stick[] {
   const n = Math.max(1, Math.round(Math.hypot(x2 - x1, z2 - z1) / 0.9))
@@ -596,7 +503,7 @@ export default function SiteMap() {
       <Sky />
       <Land />
       <Water />
-      <Stones />
+      <Stones stones={STONES} ground={siteY} />
       <Grove things={EVERYTHING} ground={siteY} wind={6} windFrom={-0.6} />
       {HOUSES.map(([x, z, turn]) => (
         <group key={x + z} position={[x, 0, z]} rotation-y={turn} scale={1.2}>
