@@ -9,7 +9,7 @@ import { Grove, Meadow, SkyRound, type Thing } from './WindFarmScenery'
 const ss = THREE.MathUtils.smoothstep
 
 /** Flat round the houses, then falling away gently. */
-const ground = (x: number, z: number) => -(Math.max(0, Math.hypot(x, z) - 30) ** 2) / 5000
+export const ground = (x: number, z: number) => -(Math.max(0, Math.hypot(x, z) - 30) ** 2) / 16000
 
 /** Light at an hour of the day: `day` goes from 0 (night) to 1, `glow` is the red of sunrise and sunset. */
 export function daylight(hour: number) {
@@ -19,7 +19,7 @@ export function daylight(hour: number) {
 }
 
 /** Flat strip along a line on the ground. */
-function strip(line: [number, number][], width: number, lift: number, size: number) {
+export function strip(line: [number, number][], width: number, lift: number, size: number) {
   const curve = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal')
   return surface(90, 1, (u, v) => {
     const p = curve.getPointAt(u)
@@ -80,55 +80,57 @@ const HOMES: { at: [number, number]; turn: number; wall: string; roof: string }[
   { at: [-26, -17], turn: 0.1, wall: '#dbe5d0', roof: '#a8563a' },
 ]
 
-/** Simple houses across the street; their windows light up in the evening. */
-function Homes({ lamp }: { lamp: number }) {
-  const [roof, body] = useMemo(() => {
-    const shape = (half: number, foot: number, top: number, depth: number) => {
-      const s = new THREE.Shape()
-      s.moveTo(-half, foot)
-      s.lineTo(half, foot)
-      s.lineTo(0, top)
-      s.closePath()
-      return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2).rotateY(Math.PI / 2)
-    }
-    return [shape(2.5, 2.75, 4.5, 5.6), shape(2.12, 2.7, 4.2, 5.7)]
-  }, [])
-  useEffect(() => () => [roof, body].forEach((g) => g.dispose()), [roof, body])
+const gabled = (half: number, foot: number, top: number, depth: number) => {
+  const s = new THREE.Shape()
+  s.moveTo(-half, foot)
+  s.lineTo(half, foot)
+  s.lineTo(0, top)
+  s.closePath()
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2).rotateY(Math.PI / 2)
+}
+const ROOF = gabled(2.5, 2.75, 4.5, 5.6)
+const GABLES = gabled(2.12, 2.7, 4.2, 5.7)
+
+/** Simple house; its windows light up with `lamp`. */
+export function Cottage({ at: [x, z], turn, wall, roof, lamp }: { at: [number, number]; turn: number; wall: string; roof: string; lamp: number }) {
   return (
-    <>
-      {HOMES.map(({ at: [x, z], turn, wall, roof: tone }) => (
-        <group key={x} position={[x, ground(x, z), z]} rotation-y={turn}>
-          <mesh position-y={1.4} castShadow receiveShadow>
-            <boxGeometry args={[5, 2.8, 4]} />
-            <meshStandardMaterial color={wall} roughness={0.95} />
-          </mesh>
-          <mesh geometry={body} scale={[0.885, 0.985, 0.97]}>
-            <meshStandardMaterial color={wall} roughness={0.95} />
-          </mesh>
-          <mesh geometry={roof} castShadow>
-            <meshStandardMaterial color={tone} roughness={0.95} />
-          </mesh>
-          <mesh position={[0, 0.95, 2.02]}>
-            <boxGeometry args={[0.85, 1.9, 0.06]} />
-            <meshStandardMaterial color="#6d4329" />
-          </mesh>
-          {[-1.55, 1.55].map((wx) => (
-            <group key={wx} position={[wx, 1.6, 2.02]}>
-              <mesh>
-                <boxGeometry args={[1.15, 1.05, 0.06]} />
-                <meshStandardMaterial color="#ffffff" />
-              </mesh>
-              {[-0.26, 0.26].map((dx) => (
-                <mesh key={dx} position={[dx, 0, 0.035]}>
-                  <boxGeometry args={[0.45, 0.87, 0.02]} />
-                  <meshStandardMaterial color="#7fa9c6" emissive="#ffc861" emissiveIntensity={lamp * 1.3} roughness={0.2} />
-                </mesh>
-              ))}
-            </group>
-          ))}
-        </group>
+    <group position={[x, ground(x, z), z]} rotation-y={turn}>
+      <mesh position-y={1.4} castShadow receiveShadow>
+        <boxGeometry args={[5, 2.8, 4]} />
+        <meshStandardMaterial color={wall} roughness={0.95} />
+      </mesh>
+      <mesh geometry={GABLES} scale={[0.885, 0.985, 0.97]}>
+        <meshStandardMaterial color={wall} roughness={0.95} />
+      </mesh>
+      <mesh geometry={ROOF} castShadow>
+        <meshStandardMaterial color={roof} roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 0.95, 2.02]}>
+        <boxGeometry args={[0.85, 1.9, 0.06]} />
+        <meshStandardMaterial color="#6d4329" />
+      </mesh>
+      {[-1.55, 1.55].map((wx) => (
+        <Pane key={wx} at={[wx, 1.6, 2.02]} lamp={lamp} />
       ))}
-    </>
+    </group>
+  )
+}
+
+/** Window with two panes. */
+export function Pane({ at, lamp }: { at: Vec; lamp: number }) {
+  return (
+    <group position={at}>
+      <mesh>
+        <boxGeometry args={[1.15, 1.05, 0.06]} />
+        <meshStandardMaterial color="#ffffff" />
+      </mesh>
+      {[-0.26, 0.26].map((dx) => (
+        <mesh key={dx} position={[dx, 0, 0.035]}>
+          <boxGeometry args={[0.45, 0.87, 0.02]} />
+          <meshStandardMaterial color="#7fa9c6" emissive="#ffc861" emissiveIntensity={lamp * 1.3} roughness={0.2} />
+        </mesh>
+      ))}
+    </group>
   )
 }
 
@@ -184,13 +186,19 @@ function Disc({ at, size, color, strength }: { at: Vec; size: number; color: str
 const mixed = (night: Vec, day: Vec, glow: Vec, d: number, g: number): Vec =>
   [0, 1, 2].map((k) => (night[k] + (day[k] - night[k]) * d) * (1 + (glow[k] - 1) * g)) as Vec
 
-/** Street with neighbours, a garden and a sky that follows the time of day. */
-export default function HomeStreet({ hour, cloudy = false }: { hour: number; cloudy?: boolean }) {
-  const { day, glow, lamp } = daylight(hour)
+/** Colour that trees and bushes take on at an hour of the day. */
+export function leafTint(hour: number, cloudy = false) {
+  const { day, glow } = daylight(hour)
+  const dim = cloudy ? 0.72 : 1
+  return mixed([0.025, 0.045, 0.085], [dim, dim, dim], [1, 0.74, 0.5], day, glow)
+}
+
+/** Sky, sun, moon, stars and light for an hour of the day. `reach` is half the width that gets shadows. */
+export function Daytime({ hour, cloudy = false, reach = 22 }: { hour: number; cloudy?: boolean; reach?: number }) {
+  const { day, glow } = daylight(hour)
   const dim = cloudy ? 0.72 : 1
   const sun = sunPosition(hour)
   const sky = mixed([0.035, 0.06, 0.16], [dim, dim, dim], [1.12, 0.7, 0.48], day, glow)
-  const leaves = mixed([0.025, 0.045, 0.085], [dim, dim, dim], [1, 0.74, 0.5], day, glow)
   // the sun has no light of its own near the ground, so the moon takes over
   const high = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI))
   return (
@@ -206,13 +214,23 @@ export default function HomeStreet({ hour, cloudy = false }: { hour: number; clo
         color={high > 0 ? (glow > 0.4 ? '#ffd2a0' : '#fff6e6') : '#9cc0ff'}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={22}
-        shadow-camera-bottom={-22}
+        shadow-camera-left={-reach}
+        shadow-camera-right={reach}
+        shadow-camera-top={reach}
+        shadow-camera-bottom={-reach}
         shadow-camera-far={90}
         shadow-normalBias={0.04}
       />
+    </>
+  )
+}
+
+/** Street with neighbours, a garden and a sky that follows the time of day. */
+export default function HomeStreet({ hour, cloudy = false }: { hour: number; cloudy?: boolean }) {
+  const { lamp } = daylight(hour)
+  return (
+    <>
+      <Daytime hour={hour} cloudy={cloudy} />
       <Meadow ground={ground} fine={1.7} />
       <Ways />
       <Bars sticks={LINE} />
@@ -223,8 +241,10 @@ export default function HomeStreet({ hour, cloudy = false }: { hour: number; clo
           <Pole />
         </group>
       ))}
-      <Homes lamp={lamp} />
-      <Grove things={TREES} ground={ground} wind={6} tint={leaves} />
+      {HOMES.map((h) => (
+        <Cottage key={h.at[0]} {...h} lamp={lamp} />
+      ))}
+      <Grove things={TREES} ground={ground} wind={6} tint={leafTint(hour, cloudy)} />
     </>
   )
 }

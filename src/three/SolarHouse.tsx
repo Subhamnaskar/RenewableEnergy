@@ -44,7 +44,7 @@ const PIPES: Stick[] = [FROM_PANELS, TO_BOARD, TO_METER, TO_BRACKET].flatMap((p)
 const HANGING: Stick[] = wire(TO_POLE, 0.035)
 
 /** Glowing dots that run along a wire. */
-function FlowDots({ points, active, color, speed, gap = 1.1 }: { points: Vec[]; active: boolean; color: string; speed: number; gap?: number }) {
+export function FlowDots({ points, active, color, speed, gap = 1.1 }: { points: Vec[]; active: boolean; color: string; speed: number; gap?: number }) {
   const curve = useMemo(() => {
     const c = new THREE.CurvePath<THREE.Vector3>()
     points.slice(1).forEach((p, k) => c.add(new THREE.LineCurve3(new THREE.Vector3(...points[k]), new THREE.Vector3(...p))))
@@ -81,7 +81,7 @@ function FlowDots({ points, active, color, speed, gap = 1.1 }: { points: Vec[]; 
   )
 }
 
-function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
+export function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -115,7 +115,7 @@ const roofTiles = () =>
   })
 
 /** Solar panel with its cells, thin silver lines and a frame. */
-const panelFace = () =>
+export const panelFace = () =>
   painted(384, 306, (g) => {
     g.fillStyle = '#dfe6ec'
     g.fillRect(0, 0, 384, 306)
@@ -136,7 +136,7 @@ const panelFace = () =>
       }
   })
 
-function useDrawn(make: () => THREE.Texture) {
+export function useDrawn(make: () => THREE.Texture) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const t = useMemo(make, [])
   useEffect(() => () => t.dispose(), [t])
