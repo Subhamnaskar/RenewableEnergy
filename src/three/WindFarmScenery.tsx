@@ -9,11 +9,14 @@ const EDGE = 260
 export const hillY = (x: number, z: number) => -(x * x + z * z) / (2 * HILL)
 
 const SKY_RADIUS = 200
+/** Colour the pictures are multiplied by, to make evening and night. */
+type Tint = [number, number, number]
+const PLAIN: Tint = [1, 1, 1]
 /** How many pixels of the original pictures make one radius: they show about 90 degrees across. */
 const PIXELS = 1085
 
 /** Sky all the way round from one picture; `above` and `below` are its pixels over and under the horizon. It moves with the camera, so it always looks far away. */
-export function SkyRound({ src, above, below }: { src: string; above: number; below: number }) {
+export function SkyRound({ src, above, below, tint = PLAIN }: { src: string; above: number; below: number; tint?: Tint }) {
   const map = useTexture(src, (t) => {
     t.colorSpace = THREE.SRGBColorSpace
     t.wrapS = THREE.MirroredRepeatWrapping
@@ -33,7 +36,7 @@ export function SkyRound({ src, above, below }: { src: string; above: number; be
   return (
     <group ref={ref}>
       <mesh geometry={wall} renderOrder={-1} frustumCulled={false}>
-        <meshBasicMaterial map={map} side={THREE.BackSide} depthWrite={false} toneMapped={false} fog={false} />
+        <meshBasicMaterial map={map} color={tint} side={THREE.BackSide} depthWrite={false} toneMapped={false} fog={false} />
       </mesh>
     </group>
   )
@@ -159,10 +162,11 @@ interface GroveProps {
   ground: (x: number, z: number) => number
   wind: number
   windFrom?: number
+  tint?: Tint
 }
 
 /** Many cut-outs that turn to the viewer, lean back a little when seen from above, and sway. One draw for each kind. */
-export function Grove({ things, ground, wind, windFrom = 0 }: GroveProps) {
+export function Grove({ things, ground, wind, windFrom = 0, tint = PLAIN }: GroveProps) {
   const kinds = useMemo(() => [...new Set(things.map((t) => t.kind))], [things])
   const shade = useRef<THREE.InstancedMesh>(null)
   const trees = useMemo(() => things.filter((t) => /tree|pine/.test(t.kind)), [things])
@@ -179,7 +183,7 @@ export function Grove({ things, ground, wind, windFrom = 0 }: GroveProps) {
   return (
     <>
       {kinds.map((kind) => (
-        <OneKind key={kind} kind={kind} things={things} ground={ground} wind={wind} windFrom={windFrom} />
+        <OneKind key={kind} kind={kind} things={things} ground={ground} wind={wind} windFrom={windFrom} tint={tint} />
       ))}
       <instancedMesh ref={shade} args={[undefined, undefined, trees.length]} castShadow frustumCulled={false}>
         <icosahedronGeometry args={[1, 1]} />
@@ -191,7 +195,7 @@ export function Grove({ things, ground, wind, windFrom = 0 }: GroveProps) {
 
 const pose = new THREE.Object3D()
 pose.rotation.order = 'YXZ'
-function OneKind({ kind, things, ground, wind, windFrom = 0 }: GroveProps & { kind: Kind }) {
+function OneKind({ kind, things, ground, wind, windFrom = 0, tint = PLAIN }: GroveProps & { kind: Kind }) {
   const map = useTexture(`/ui/${kind}.webp`, (t) => {
     t.colorSpace = THREE.SRGBColorSpace
   })
@@ -218,7 +222,7 @@ function OneKind({ kind, things, ground, wind, windFrom = 0 }: GroveProps & { ki
   })
   return (
     <instancedMesh ref={ref} args={[geo, undefined, mine.length]} frustumCulled={false}>
-      <meshBasicMaterial map={map} color={[1.18, 1.18, 1.1]} alphaTest={0.45} toneMapped={false} />
+      <meshBasicMaterial map={map} color={[1.18 * tint[0], 1.18 * tint[1], 1.1 * tint[2]]} alphaTest={0.45} toneMapped={false} />
     </instancedMesh>
   )
 }

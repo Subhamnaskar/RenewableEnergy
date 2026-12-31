@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Sky, Stars } from '@react-three/drei'
 import type { InteractiveProps } from '../pages/LessonPage'
-import Scene3D, { Ground, Tree } from '../three/Scene3D'
+import HomeStreet, { daylight } from '../three/HomeStreet'
+import Scene3D from '../three/Scene3D'
 import SolarHouse, { HOUSE_PARTS, type HousePart } from '../three/SolarHouse'
 import RooftopDiagram, { PARTS, type PartInfo } from './RooftopDiagram'
 import SolarHomePicture, { PICTURE_PARTS } from './SolarHomePicture'
-import { formatHour, homeDemand, solarOutput, sunHeight, sunPosition, SYSTEM_KW } from '../lib/solarDay'
+import { formatHour, homeDemand, solarOutput, sunHeight, SYSTEM_KW } from '../lib/solarDay'
 import { shuffle } from '../data/quizzes'
 
 export default function Rooftop3D(props: InteractiveProps) {
@@ -18,7 +18,6 @@ export default function Rooftop3D(props: InteractiveProps) {
   const [seen, setSeen] = useState<Set<string>>(new Set(['panels']))
   const [quiz, setQuiz] = useState<{ order: string[]; i: number; misses: number; score: number; msg: string | null } | null>(null)
 
-  const sun = sunPosition(hour)
   const h = sunHeight(hour)
   const night = h <= 0.02
   const solar = solarOutput(hour, cloudy)
@@ -84,9 +83,10 @@ export default function Rooftop3D(props: InteractiveProps) {
       ) : (
         <Scene3D
           sun={null}
-          camera={[13, 8, 15]}
-          target={[2.5, 2.2, 0]}
-          background={night ? '#0f172a' : undefined}
+          camera={window.innerWidth < 640 ? [18.5, 8.6, 16] : [15.5, 6.6, 12.5]}
+          target={[2.8, 2.5, -0.8]}
+          minDistance={7}
+          maxDistance={32}
           fallback={<RooftopDiagram {...props} />}
           labels={HOUSE_PARTS.map((p, k) => {
             const part = PARTS.find((x) => x.id === p)!
@@ -100,31 +100,15 @@ export default function Rooftop3D(props: InteractiveProps) {
             }
           })}
         >
-          {night ? <Stars radius={80} depth={30} count={1500} factor={3} fade /> : <Sky sunPosition={sun} turbidity={cloudy ? 14 : 6} rayleigh={cloudy ? 3 : 1.2} />}
-          <hemisphereLight args={[night ? '#334155' : '#dff1ff', '#3f6b4a', night ? 0.35 : 0.5 + h * 0.5]} />
-          <directionalLight
-            position={sun}
-            intensity={night ? 0 : (cloudy ? 0.6 : 2.4) * h + 0.2}
-            castShadow
-            shadow-mapSize={[2048, 2048]}
-            shadow-camera-left={-16}
-            shadow-camera-right={16}
-            shadow-camera-top={16}
-            shadow-camera-bottom={-16}
-          />
-          {night && <directionalLight position={[-10, 12, 6]} intensity={0.25} color="#93c5fd" />}
-          <Ground size={70} color={night ? '#1f4d33' : '#7fd09a'} />
+          <HomeStreet hour={hour} cloudy={cloudy} />
           <SolarHouse
             active={quiz ? null : (active as HousePart)}
             onPick={pick}
             labels
             solarKw={solar}
             homeKw={home}
-            night={night}
+            lamp={daylight(hour).lamp}
           />
-          <Tree position={[-5, 0, -3]} scale={1.3} />
-          <Tree position={[-6.5, 0, 1]} />
-          <Tree position={[6, 0, -4]} scale={1.1} />
         </Scene3D>
       )}
 
