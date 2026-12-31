@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { InteractiveProps } from '../pages/LessonPage'
 
@@ -70,22 +70,82 @@ export default function SolarOven({ level }: InteractiveProps) {
   )
 }
 
+// Positions are pixels in the original picture (1774 x 887); solar-oven.webp is its middle, from 16,16.
+/** Light into the box: one ray bounces off the foil, one goes straight in. Both end on the black paper. */
+const LIGHT = ['M335 187 L1215 277 L932 525 L830 690', 'M332 226 L745 430 L960 535 L1180 690']
+const HEAT = [570, 690, 810, 930, 1050, 1170, 1290, 1410]
+
 function OvenDiagram() {
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) svg.current?.pauseAnimations()
+  }, [])
+  const loop = { repeatCount: 'indefinite' }
   return (
-    <div className="card p-4">
-      <svg viewBox="0 0 400 180" className="mx-auto w-full max-w-lg" role="img" aria-label="Solar oven: sunlight reflects off the foil flap through plastic wrap onto black paper">
-        <circle cx="40" cy="30" r="18" fill="#fbbf24" />
-        <path d="M60 40 L230 40 L200 120" stroke="#f59e0b" strokeWidth="3" fill="none" className="flow-line" />
-        <path d="M70 60 L190 120" stroke="#f59e0b" strokeWidth="3" fill="none" className="flow-line" />
-        <rect x="120" y="120" width="200" height="45" fill="#d6a76a" stroke="#8a5a3b" strokeWidth="2" />
-        <rect x="128" y="150" width="184" height="10" fill="#1c1917" />
-        <line x1="120" y1="120" x2="320" y2="120" stroke="#7dd3fc" strokeWidth="4" />
-        <line x1="320" y1="120" x2="250" y2="30" stroke="#94a3b8" strokeWidth="8" strokeLinecap="round" />
-        <line x1="316" y1="116" x2="248" y2="30" stroke="#e2e8f0" strokeWidth="3" />
-        <text x="275" y="62" fontSize="11" fontWeight="800" fill="#334155">foil flap</text>
-        <text x="150" y="113" fontSize="11" fontWeight="800" fill="#0369a1">plastic wrap</text>
-        <text x="190" y="178" fontSize="11" fontWeight="800" fill="#1c2a24">black paper</text>
+    <div className="card overflow-hidden rounded-3xl p-0">
+      <svg ref={svg} viewBox="16 16 1742 855" className="block w-full" role="img" aria-label="Solar oven. Light from the sun reflects off the foil flap and goes through the plastic wrap onto the black paper. The paper warms up and the heat stays inside the box.">
+        <defs>
+          <radialGradient id="oven-sun"><stop offset="0.35" stopColor="#ffe27a" stopOpacity="0.75" /><stop offset="1" stopColor="#ffc02e" stopOpacity="0" /></radialGradient>
+          <radialGradient id="oven-glint"><stop offset="0" stopColor="#fff" /><stop offset="0.3" stopColor="#fff7c4" stopOpacity="0.7" /><stop offset="1" stopColor="#fff3a0" stopOpacity="0" /></radialGradient>
+          <linearGradient id="oven-hot"><stop offset="0" stopColor="#ff5a1f" stopOpacity="0.35" /><stop offset="0.5" stopColor="#ff6a1f" stopOpacity="0.95" /><stop offset="1" stopColor="#ff5a1f" stopOpacity="0.35" /></linearGradient>
+          <clipPath id="oven-wrap"><path d="M518 512 H1440 L1522 555 H458 Z" /></clipPath>
+          <clipPath id="oven-label"><rect x="657" y="429" width="284" height="66" rx="16" /></clipPath>
+          <clipPath id="oven-foil"><path d="M1230 140 L1238 232 L1444 508 L1520 540 L1250 150 Z" /></clipPath>
+        </defs>
+        <image href="/ui/solar-oven.webp" x="16" y="16" width="1742" height="855" />
+
+        <circle cx="222" cy="155" r="170" fill="url(#oven-sun)">
+          <animate attributeName="r" values="150;205;150" dur="3.5s" {...loop} />
+        </circle>
+
+        {/* shine sliding over the foil and the plastic wrap */}
+        <g clipPath="url(#oven-foil)">
+          <path d="M1180 60 L1420 -10 L1420 40 L1180 110 Z" fill="#fff" opacity="0.65">
+            <animateTransform attributeName="transform" type="translate" values="0 0;160 560;160 560" keyTimes="0;0.6;1" dur="4s" {...loop} />
+          </path>
+        </g>
+        <g clipPath="url(#oven-wrap)">
+          <path d="M0 560 H90 L170 505 H80 Z" fill="#fff" opacity="0.7">
+            <animateTransform attributeName="transform" type="translate" values="360 0;1560 0;1560 0" keyTimes="0;0.65;1" dur="5s" {...loop} />
+          </path>
+        </g>
+
+        {/* the black paper warms up */}
+        <rect x="500" y="678" width="994" height="66" fill="url(#oven-hot)">
+          <animate attributeName="opacity" values="0.25;0.85;0.25" dur="3s" {...loop} />
+        </rect>
+        {/* heat rises but stays under the plastic wrap */}
+        {HEAT.map((x, k) => (
+          <path key={x} d={`M${x} 0 q-16 -15 0 -30 t0 -30`} stroke="#e8401c" strokeWidth="8" strokeLinecap="round" fill="none" opacity="0">
+            <animateTransform attributeName="transform" type="translate" values="0 672;0 628" dur="2.6s" begin={`${-k * 0.55}s`} {...loop} />
+            <animate attributeName="opacity" values="0;0.85;0" dur="2.6s" begin={`${-k * 0.55}s`} {...loop} />
+          </path>
+        ))}
+
+        {/* light */}
+        {LIGHT.map((path, r) =>
+          [0, 1, 2, 3, 4].map((k) => (
+            <g key={`${r}-${k}`}>
+              <circle r="22" fill="#fff2a8" opacity="0.55" />
+              <circle r="11" fill="#fff" stroke="#ff9d00" strokeWidth="4" />
+              <animateMotion path={path} dur={r ? '3s' : '4.5s'} begin={`${(-k * (r ? 3 : 4.5)) / 5}s`} {...loop} />
+              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur={r ? '3s' : '4.5s'} begin={`${(-k * (r ? 3 : 4.5)) / 5}s`} {...loop} />
+            </g>
+          )),
+        )}
+        {/* the label again, so the light passes behind its words */}
+        <image href="/ui/solar-oven.webp" x="16" y="16" width="1742" height="855" clipPath="url(#oven-label)" />
+        <circle cx="1222" cy="262" r="60" fill="url(#oven-glint)">
+          <animate attributeName="r" values="45;95;45" dur="0.9s" {...loop} />
+        </circle>
       </svg>
+      {/* the words in the picture are too small to read on a phone */}
+      <ol className="list-decimal space-y-1 py-3 pl-9 pr-4 text-sm text-ink sm:hidden">
+        <li><b>Sun</b> sends light rays.</li>
+        <li><b>Foil flap</b> bounces light into the box.</li>
+        <li><b>Plastic wrap</b> lets light in and keeps warm air inside.</li>
+        <li><b>Black paper</b> turns the light into heat.</li>
+      </ol>
     </div>
   )
 }
