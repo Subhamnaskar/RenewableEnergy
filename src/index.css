@@ -364,6 +364,49 @@ svg[role="img"]:not(.no-screen) {
   .rotor, .flow-line, .pop, .live-dot, .drawer[open] { animation: none; }
 }
 
+/* ---------- Lesson 3.5: village meeting ---------- */
+.meet-card {
+  border: 2px solid #1fb6ff;
+  border-radius: 1.6rem;
+  background: linear-gradient(180deg, #0a4fae, #063a8c 45%, #04286a);
+  box-shadow: 0 0 18px -2px rgba(31, 182, 255, 0.55), inset 0 0 22px rgba(56, 189, 248, 0.28);
+  color: var(--color-ink);
+}
+button.meet-card { cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+button.meet-card:hover { transform: translateY(-3px); box-shadow: 0 0 28px 0 rgba(34, 211, 238, 0.75), inset 0 0 22px rgba(56, 189, 248, 0.35); }
+.meet-card.is-open { border-color: #2ef2a0; }
+.meet-land { display: block; width: 100%; height: 11rem; mask-image: linear-gradient(#000 75%, transparent); }
+@media (min-width: 40rem) {
+  .meet-land { position: absolute; inset: 0 0 0 auto; width: 62%; height: 100%; mask-image: linear-gradient(90deg, transparent, #000 45%); }
+}
+.meet-arrow {
+  position: absolute; right: 0.75rem; bottom: 0.75rem;
+  display: grid; place-items: center; width: 2.4rem; height: 2.4rem;
+  border: 2px solid #22d3ee; border-radius: 50%; background: #06347e; color: #fff;
+}
+.meet-arrow svg { width: 1.3rem; height: 1.3rem; }
+.is-open .meet-arrow { border-color: #2ef2a0; color: #2ef2a0; }
+@keyframes meet-breathe { 50% { transform: scale(1.025, 1.035) rotate(0.8deg); } }
+@keyframes meet-talk {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: translateY(1.5%) rotate(-2.5deg) scale(1.05); }
+  50% { transform: rotate(0.5deg) scale(1.08); }
+  75% { transform: translateY(1.5%) rotate(2.5deg) scale(1.05); }
+}
+@keyframes meet-ring { 50% { box-shadow: 0 0 0 7px rgba(34, 211, 238, 0.22); } }
+@keyframes meet-horn {
+  0%, 55%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(-9deg) scale(1.08); }
+  20%, 40% { transform: rotate(6deg) scale(1.08); }
+}
+.meet-person { transform-origin: 50% 100%; animation: meet-breathe 4.5s ease-in-out infinite; }
+.is-talking .meet-person { animation: meet-talk 0.8s ease-in-out 5, meet-breathe 4.5s ease-in-out 4s infinite; }
+button.meet-card:not(.is-open) .meet-arrow { animation: meet-ring 2.4s ease-in-out infinite; }
+.meet-horn { transform-origin: 40% 70%; animation: meet-horn 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .meet-person, .is-talking .meet-person, .meet-arrow, button.meet-card:not(.is-open) .meet-arrow, .meet-horn { animation: none; }
+}
+
 /* ---------- Print: back to plain light colours for reports and certificates ---------- */
 @media print {
   :root {

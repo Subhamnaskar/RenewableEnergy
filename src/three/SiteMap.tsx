@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { Cottage } from './CoastScenery'
-import { SHAPE, sway, type Kind, type Thing } from './WindFarmScenery'
+import { Grove, type Thing } from './WindFarmScenery'
 
 /** The block of land: half its width, back edge, front edge and underside. Measured from the picture. */
 const W = 27.3
@@ -329,68 +329,6 @@ function fence(x1: number, z1: number, x2: number, z2: number): Stick[] {
 }
 const FENCES = [fence(7.8, 6.6, 11.2, 6.6), fence(7.8, 3, 7.8, 6.6), fence(11.2, 6.6, 11.2, 8.9), fence(11.2, 8.9, 23.6, 8.9), fence(16.4, 4.6, 16.4, 8.9), fence(16.4, 4.6, 23.6, 4.6), fence(23.6, 4.6, 23.6, 8.9)].flat()
 
-/** Cut-outs that turn to the viewer, lean back a little when seen from above, and sway. One draw for each kind. */
-function Grove({ things }: { things: Thing[] }) {
-  const kinds = useMemo(() => [...new Set(things.map((t) => t.kind))], [things])
-  const shade = useRef<THREE.InstancedMesh>(null)
-  const trees = useMemo(() => things.filter((t) => /tree|pine/.test(t.kind)), [things])
-  useLayoutEffect(() => {
-    const o = new THREE.Object3D()
-    trees.forEach(({ kind, at: [x, z], h }, k) => {
-      o.position.set(x, siteY(x, z) + h * 0.55, z)
-      o.scale.set(h * SHAPE[kind] * 0.4, h * 0.38, h * SHAPE[kind] * 0.4)
-      o.updateMatrix()
-      shade.current?.setMatrixAt(k, o.matrix)
-    })
-    if (shade.current) shade.current.instanceMatrix.needsUpdate = true
-  }, [trees])
-  return (
-    <>
-      {kinds.map((kind) => (
-        <OneKind key={kind} kind={kind} things={things} />
-      ))}
-      <instancedMesh ref={shade} args={[undefined, undefined, trees.length]} castShadow frustumCulled={false}>
-        <icosahedronGeometry args={[1, 1]} />
-        <meshBasicMaterial colorWrite={false} depthWrite={false} />
-      </instancedMesh>
-    </>
-  )
-}
-
-const pose = new THREE.Object3D()
-pose.rotation.order = 'YXZ'
-function OneKind({ kind, things }: { kind: Kind; things: Thing[] }) {
-  const map = useTexture(`/ui/${kind}.webp`, (t) => {
-    t.colorSpace = THREE.SRGBColorSpace
-  })
-  const mine = useMemo(() => things.filter((t) => t.kind === kind), [things, kind])
-  const foot = /tree|pine/.test(kind) ? 0.485 : 0.4
-  const geo = useMemo(() => new THREE.PlaneGeometry(SHAPE[kind], 1).translate(0, foot, 0), [kind, foot])
-  const ref = useRef<THREE.InstancedMesh>(null)
-  useFrame(({ camera, clock }) => {
-    if (!ref.current) return
-    mine.forEach(({ at: [x, z], h }, k) => {
-      const y = siteY(x, z) - 0.05
-      const dx = camera.position.x - x
-      const dz = camera.position.z - z
-      const turn = Math.atan2(dx, dz)
-      const above = Math.atan2(camera.position.y - y, Math.hypot(dx, dz))
-      const lean = kind.includes('rock') ? 0 : Math.sin(-0.6 - turn) * sway(6, clock.elapsedTime, x + z)
-      pose.position.set(x, y, z)
-      pose.rotation.set(-above * 0.7, turn, lean)
-      pose.scale.setScalar(h)
-      pose.updateMatrix()
-      ref.current!.setMatrixAt(k, pose.matrix)
-    })
-    ref.current.instanceMatrix.needsUpdate = true
-  })
-  return (
-    <instancedMesh ref={ref} args={[geo, undefined, mine.length]} frustumCulled={false}>
-      <meshBasicMaterial map={map} color={[1.18, 1.18, 1.1]} alphaTest={0.45} toneMapped={false} />
-    </instancedMesh>
-  )
-}
-
 /** Ploughed field with rows of crops. */
 function Field({ x, z, w, d }: { x: number; z: number; w: number; d: number }) {
   const rows = Math.round(d / 0.55)
@@ -659,7 +597,7 @@ export default function SiteMap() {
       <Land />
       <Water />
       <Stones />
-      <Grove things={EVERYTHING} />
+      <Grove things={EVERYTHING} ground={siteY} wind={6} windFrom={-0.6} />
       {HOUSES.map(([x, z, turn]) => (
         <group key={x + z} position={[x, 0, z]} rotation-y={turn} scale={1.2}>
           <Cottage />

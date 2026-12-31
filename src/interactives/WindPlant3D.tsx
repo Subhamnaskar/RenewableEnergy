@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
 import type { Level } from '../data/types'
-import Scene3D, { Ground } from '../three/Scene3D'
+import Scene3D from '../three/Scene3D'
 import { powerShare } from '../three/WindTurbine'
 import WindPlant, { PLANT_PARTS, type PlantPart } from '../three/WindPlant'
 
@@ -65,7 +65,7 @@ const INFO: Record<PlantPart, { name: string; emoji: string; text: Record<Level,
 }
 
 /** Phones start further back so the turbine and the tower both fit. */
-const startCamera = (): [number, number, number] => (window.innerWidth < 640 ? [-28, 15, 18] : [-21, 11, 14])
+const startCamera = (): [number, number, number] => (window.innerWidth < 640 ? [-1.2, 9.5, -29] : [-1.2, 5.7, -19.4])
 
 export default function WindPlant3D({ level }: InteractiveProps) {
   const [camera] = useState(startCamera)
@@ -96,8 +96,11 @@ export default function WindPlant3D({ level }: InteractiveProps) {
       <div className="relative">
         <Scene3D
           camera={camera}
-          target={[0, 3.2, 0.5]}
-          sun={[-10, 14, 8]}
+          target={[-1.2, 2.4, -1]}
+          sun={[-17, 20, -4]}
+          maxPolar={1.5}
+          minPolar={0.5}
+          blueSky
           minDistance={8}
           maxDistance={45}
           labels={PLANT_PARTS.map((p, k) => ({
@@ -110,9 +113,7 @@ export default function WindPlant3D({ level }: InteractiveProps) {
           }))}
           fallback={<p className="card p-6 text-center text-muted">The 3D view isn't available on this device. Use the buttons below to follow the electricity.</p>}
         >
-          <group position={[0, -0.25, 0]}>
-            <Ground size={90} />
-          </group>
+          <ambientLight intensity={0.6} />
           <WindPlant wind={closed ? wind : 0} flow={share} onReady={onReady} />
         </Scene3D>
         {!ready && (

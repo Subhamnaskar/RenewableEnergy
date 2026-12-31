@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
@@ -39,8 +39,8 @@ export function SkyRound({ src, above, below }: { src: string; above: number; be
   )
 }
 
-/** Grass out to the horizon, shaped by `ground` (keep that function outside the component). */
-export function Meadow({ ground = hillY }: { ground?: (x: number, z: number) => number }) {
+/** Grass out to the horizon, shaped by `ground` (keep that function outside the component). A higher `fine` makes smaller blades of grass. */
+export function Meadow({ ground = hillY, fine = 1 }: { ground?: (x: number, z: number) => number; fine?: number }) {
   const map = useTexture('/ui/farm-grass.webp', (t) => {
     t.colorSpace = THREE.SRGBColorSpace
     t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping
@@ -59,7 +59,7 @@ export function Meadow({ ground = hillY }: { ground?: (x: number, z: number) => 
       const x = pos.getX(i) * k
       const z = pos.getZ(i) * k
       pos.setXYZ(i, x, ground(x, z), z)
-      uv.setXY(i, x / 8, z / 5)
+      uv.setXY(i, (x * fine) / 8, (z * fine) / 5)
       // light and dark patches, so the grass doesn't look like wallpaper
       const n = Math.sin(x * 0.21 + Math.sin(z * 0.13) * 2) * Math.sin(z * 0.27 + Math.sin(x * 0.09) * 2)
       const far = Math.min(1, Math.hypot(x, z) / 150)
@@ -69,7 +69,7 @@ export function Meadow({ ground = hillY }: { ground?: (x: number, z: number) => 
     g.setAttribute('color', new THREE.BufferAttribute(colour, 3))
     g.computeVertexNormals()
     return g
-  }, [ground])
+  }, [ground, fine])
   return (
     <mesh geometry={geo} receiveShadow>
       <meshStandardMaterial map={map} vertexColors roughness={1} />
@@ -84,7 +84,7 @@ export function sway(wind: number, t: number, seed: number) {
   return 0.1 * s * s + (reduced ? 0 : Math.sin(t * (1.2 + wind * 0.16) + seed * 1.7) * 0.055 * s)
 }
 
-export type Kind = 'farm-tree-a' | 'farm-tree-b' | 'farm-rock' | 'farm-bush'
+type Kind = 'farm-tree-a' | 'farm-tree-b' | 'farm-rock' | 'farm-bush'
   | 'coast-tree'
   | 'coast-rock'
   | 'meadow-pine'
@@ -92,13 +92,16 @@ export type Kind = 'farm-tree-a' | 'farm-tree-b' | 'farm-rock' | 'farm-bush'
   | 'meadow-shrub'
   | 'meadow-plant'
   | 'meadow-rock'
+  | 'plant-tree-a'
+  | 'plant-tree-b'
+  | 'plant-tree-c'
 export interface Thing {
   kind: Kind
   at: [number, number]
   h: number
 }
 /** width / height of each cut-out */
-export const SHAPE: Record<Kind, number> = {
+const SHAPE: Record<Kind, number> = {
   'farm-tree-a': 486 / 540,
   'farm-tree-b': 456 / 522,
   'farm-rock': 258 / 126,
@@ -110,6 +113,9 @@ export const SHAPE: Record<Kind, number> = {
   'meadow-shrub': 246 / 258,
   'meadow-plant': 276 / 198,
   'meadow-rock': 540 / 222,
+  'plant-tree-a': 474 / 495,
+  'plant-tree-b': 402 / 420,
+  'plant-tree-c': 288 / 276,
 }
 
 /** Cut-out that always turns to face the viewer, with a simple solid that casts its shadow. Plants sway in the wind. */
@@ -144,6 +150,76 @@ export function CutOut({ kind, at: [x, z], h, y = hillY(x, z), wind = 0, windFro
         </mesh>
       )}
     </group>
+  )
+}
+
+interface GroveProps {
+  things: Thing[]
+  /** Height of the ground; keep that function outside the component. */
+  ground: (x: number, z: number) => number
+  wind: number
+  windFrom?: number
+}
+
+/** Many cut-outs that turn to the viewer, lean back a little when seen from above, and sway. One draw for each kind. */
+export function Grove({ things, ground, wind, windFrom = 0 }: GroveProps) {
+  const kinds = useMemo(() => [...new Set(things.map((t) => t.kind))], [things])
+  const shade = useRef<THREE.InstancedMesh>(null)
+  const trees = useMemo(() => things.filter((t) => /tree|pine/.test(t.kind)), [things])
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D()
+    trees.forEach(({ kind, at: [x, z], h }, k) => {
+      o.position.set(x, ground(x, z) + h * 0.55, z)
+      o.scale.set(h * SHAPE[kind] * 0.4, h * 0.38, h * SHAPE[kind] * 0.4)
+      o.updateMatrix()
+      shade.current?.setMatrixAt(k, o.matrix)
+    })
+    if (shade.current) shade.current.instanceMatrix.needsUpdate = true
+  }, [trees, ground])
+  return (
+    <>
+      {kinds.map((kind) => (
+        <OneKind key={kind} kind={kind} things={things} ground={ground} wind={wind} windFrom={windFrom} />
+      ))}
+      <instancedMesh ref={shade} args={[undefined, undefined, trees.length]} castShadow frustumCulled={false}>
+        <icosahedronGeometry args={[1, 1]} />
+        <meshBasicMaterial colorWrite={false} depthWrite={false} />
+      </instancedMesh>
+    </>
+  )
+}
+
+const pose = new THREE.Object3D()
+pose.rotation.order = 'YXZ'
+function OneKind({ kind, things, ground, wind, windFrom = 0 }: GroveProps & { kind: Kind }) {
+  const map = useTexture(`/ui/${kind}.webp`, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace
+  })
+  const mine = useMemo(() => things.filter((t) => t.kind === kind), [things, kind])
+  const foot = /tree|pine/.test(kind) ? 0.485 : 0.4
+  const geo = useMemo(() => new THREE.PlaneGeometry(SHAPE[kind], 1).translate(0, foot, 0), [kind, foot])
+  const ref = useRef<THREE.InstancedMesh>(null)
+  useFrame(({ camera, clock }) => {
+    if (!ref.current) return
+    mine.forEach(({ at: [x, z], h }, k) => {
+      const y = ground(x, z) - 0.05
+      const dx = camera.position.x - x
+      const dz = camera.position.z - z
+      const turn = Math.atan2(dx, dz)
+      const above = Math.atan2(camera.position.y - y, Math.hypot(dx, dz))
+      const lean = kind.includes('rock') ? 0 : Math.sin(windFrom - turn) * sway(wind, clock.elapsedTime, x + z)
+      pose.position.set(x, y, z)
+      pose.rotation.set(-above * 0.7, turn, lean)
+      pose.scale.setScalar(h)
+      pose.updateMatrix()
+      ref.current!.setMatrixAt(k, pose.matrix)
+    })
+    ref.current.instanceMatrix.needsUpdate = true
+  })
+  return (
+    <instancedMesh ref={ref} args={[geo, undefined, mine.length]} frustumCulled={false}>
+      <meshBasicMaterial map={map} color={[1.18, 1.18, 1.1]} alphaTest={0.45} toneMapped={false} />
+    </instancedMesh>
   )
 }
 
