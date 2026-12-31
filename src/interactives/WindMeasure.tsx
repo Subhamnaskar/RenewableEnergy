@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
+import { Suspense, useState } from 'react'
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { InteractiveProps } from '../pages/LessonPage'
-import Scene3D, { Ground, Tree } from '../three/Scene3D'
-import WindTurbine from '../three/WindTurbine'
+import Scene3D, { Ground } from '../three/Scene3D'
+import TurbineModel from '../three/TurbineModel'
+import WindMeadow, { Anemometer, TURBINE_AT, WIND_FROM, WindStreaks } from '../three/WindMeadow'
 
 const SCALE = [
   { max: 1, emoji: '🍃', name: 'Calm', sign: 'Smoke rises straight up' },
@@ -13,54 +12,6 @@ const SCALE = [
   { max: 17, emoji: '🌬️', name: 'Strong wind', sign: 'Big branches move; hard to use an umbrella' },
   { max: 99, emoji: '🌪️', name: 'Gale or storm', sign: 'Trees bend or break. Stay indoors!' },
 ]
-
-function Anemometer({ wind, position }: { wind: number; position: [number, number, number] }) {
-  const cups = useRef<THREE.Group>(null)
-  useFrame((_, dt) => {
-    if (cups.current) cups.current.rotation.y += wind * 0.7 * dt
-  })
-  return (
-    <group position={position}>
-      <mesh position={[0, 3, 0]} castShadow>
-        <cylinderGeometry args={[0.07, 0.1, 6, 12]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.5} />
-      </mesh>
-      <group ref={cups} position={[0, 6.1, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.14, 16, 16]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
-        {[0, 1, 2].map((k) => (
-          <group key={k} rotation-y={(k * Math.PI * 2) / 3}>
-            <mesh position={[0.5, 0, 0]} rotation-z={Math.PI / 2}>
-              <cylinderGeometry args={[0.025, 0.025, 1, 8]} />
-              <meshStandardMaterial color="#334155" />
-            </mesh>
-            <mesh position={[1, 0, 0]} rotation-y={Math.PI / 2} castShadow>
-              <sphereGeometry args={[0.22, 16, 12, 0, Math.PI]} />
-              <meshStandardMaterial color="#e11d48" side={THREE.DoubleSide} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-      {/* wind vane pointing into the wind */}
-      <group position={[0, 5.4, 0]}>
-        <mesh rotation-z={Math.PI / 2}>
-          <cylinderGeometry args={[0.03, 0.03, 1.4, 8]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
-        <mesh position={[0.75, 0, 0]} rotation-z={-Math.PI / 2}>
-          <coneGeometry args={[0.1, 0.25, 12]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
-        <mesh position={[-0.65, 0, 0]}>
-          <boxGeometry args={[0.35, 0.3, 0.02]} />
-          <meshStandardMaterial color="#334155" />
-        </mesh>
-      </group>
-    </group>
-  )
-}
 
 const curve = Array.from({ length: 31 }, (_, k) => {
   const v = k * 0.5
@@ -71,15 +22,28 @@ export default function WindMeasure({ level }: InteractiveProps) {
   const [wind, setWind] = useState(6)
   const band = SCALE.find((s) => wind <= s.max)!
   const doubled = Math.min(15, wind * 2)
+  const [narrow] = useState(() => window.innerWidth < 640)
 
   return (
     <div className="space-y-4">
-      <Scene3D camera={[9, 7, 14]} target={[0, 4.5, 0]}>
-        <Ground size={60} />
-        <Anemometer wind={wind} position={[0, 0, 2]} />
-        <WindTurbine wind={wind} position={[-6, 0, -10]} scale={0.7} rotationY={0.6} />
-        <Tree position={[4, 0, 0]} />
-        <Tree position={[5.5, 0, 3]} scale={0.8} />
+      <Scene3D
+        camera={narrow ? [1.2, 5.8, 22] : [1.2, 5.1, 17.6]}
+        target={[narrow ? 1.6 : 1.2, 4.9, 0]}
+        blueSky
+        sun={[13, 15, 9]}
+        shadowSize={26}
+        minDistance={6}
+        maxDistance={30}
+        maxPolar={1.6}
+        minPolar={0.95}
+      >
+        <ambientLight intensity={0.7} />
+        <Suspense fallback={<Ground size={60} color="#5fbf6a" />}>
+          <WindMeadow wind={wind} />
+        </Suspense>
+        <TurbineModel wind={wind} position={TURBINE_AT} scale={0.8} rotationY={WIND_FROM} />
+        <Anemometer wind={wind} />
+        <WindStreaks wind={wind} />
       </Scene3D>
 
       <div className="card p-5">

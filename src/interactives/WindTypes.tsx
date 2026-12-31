@@ -1,10 +1,11 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { Suspense, useRef, useState, type ReactNode } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { InteractiveProps } from '../pages/LessonPage'
 import type { Level } from '../data/types'
-import Scene3D, { Tree } from '../three/Scene3D'
-import WindTurbine from '../three/WindTurbine'
+import CoastScenery, { Cottage, LAND } from '../three/CoastScenery'
+import Scene3D, { Ground } from '../three/Scene3D'
+import TurbineModel from '../three/TurbineModel'
 
 type Kind = 'small' | 'onshore' | 'offshore'
 
@@ -70,8 +71,8 @@ function Selectable({ kind, active, onPick, children, ringRadius, position }: { 
     >
       {children}
       {active && (
-        <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.12, 0]}>
-          <ringGeometry args={[ringRadius, ringRadius + 0.35, 48]} />
+        <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.16, 0]}>
+          <ringGeometry args={[ringRadius, ringRadius + 0.35, 64]} />
           <meshBasicMaterial color="#f59e0b" toneMapped={false} />
         </mesh>
       )}
@@ -79,60 +80,57 @@ function Selectable({ kind, active, onPick, children, ringRadius, position }: { 
   )
 }
 
-function SmallHouse() {
-  return (
-    <group>
-      <mesh position={[0, 0.6, 0]} castShadow>
-        <boxGeometry args={[1.6, 1.2, 1.3]} />
-        <meshStandardMaterial color="#fff3dc" />
-      </mesh>
-      <mesh position={[0, 1.5, 0]} rotation-y={Math.PI / 4} castShadow>
-        <coneGeometry args={[1.25, 0.8, 4]} />
-        <meshStandardMaterial color="#c2603d" />
-      </mesh>
-    </group>
-  )
-}
-
 export default function WindTypes({ level }: InteractiveProps) {
   const [kind, setKind] = useState<Kind>('onshore')
   const t = TYPES[kind]
+  // a phone sees a narrower slice, so stand further back to keep the sea turbine in view
+  const [narrow] = useState(() => window.innerWidth < 640)
 
   return (
     <div className="space-y-4">
-      <Scene3D camera={[4, 13, 34]} target={[2, 6, 0]} maxDistance={60}>
-        {/* land */}
-        <mesh rotation-x={-Math.PI / 2} position={[-8, 0, 0]} receiveShadow>
-          <planeGeometry args={[36, 50]} />
-          <meshStandardMaterial color="#7fd09a" />
-        </mesh>
-        <mesh rotation-x={-Math.PI / 2} position={[11, 0.01, 0]} receiveShadow>
-          <planeGeometry args={[3, 50]} />
-          <meshStandardMaterial color="#f4e2b8" />
-        </mesh>
-        {/* sea */}
-        <mesh rotation-x={-Math.PI / 2} position={[30, -0.05, 0]} receiveShadow>
-          <planeGeometry args={[36, 50]} />
-          <meshStandardMaterial color="#2f8fe0" roughness={0.25} metalness={0.1} />
-        </mesh>
+      <Scene3D
+        camera={narrow ? [4, 9.5, 58] : [3.5, 7.4, 40]}
+        target={[3.5, 4.6, 0]}
+        blueSky
+        sun={[15, 19, 9]}
+        shadowSize={34}
+        minDistance={8}
+        maxDistance={62}
+        maxPolar={1.52}
+        minPolar={0.95}
+      >
+        <ambientLight intensity={0.7} />
+        <Suspense fallback={<Ground size={80} color="#5fbf6a" />}>
+          <CoastScenery />
+        </Suspense>
 
-        <Selectable kind="small" active={kind === 'small'} onPick={setKind} ringRadius={2.4} position={[-12, 0, 6]}>
-          <SmallHouse />
-          <WindTurbine wind={9} position={[1.8, 0, 0]} scale={0.3} rotationY={0.3} />
+        <Selectable kind="small" active={kind === 'small'} onPick={setKind} ringRadius={2.7} position={[-9.2, LAND, 8]}>
+          <group position={[-1.2, 0, 0.2]}>
+            <Cottage />
+          </group>
+          <TurbineModel wind={9} position={[1.7, 0, 0]} scale={0.3} rotationY={0.1} />
         </Selectable>
-        <Selectable kind="onshore" active={kind === 'onshore'} onPick={setKind} ringRadius={2.2} position={[0, 0, 0]}>
-          <WindTurbine wind={9} rotationY={0.3} />
-        </Selectable>
-        <Selectable kind="offshore" active={kind === 'offshore'} onPick={setKind} ringRadius={2.4} position={[20, 0, -2]}>
-          <mesh position={[0, 0.4, 0]} castShadow>
-            <cylinderGeometry args={[0.7, 0.7, 1.2, 20]} />
-            <meshStandardMaterial color="#facc15" />
+        <Selectable kind="onshore" active={kind === 'onshore'} onPick={setKind} ringRadius={2.6} position={[0, LAND, 0]}>
+          <mesh position={[0, 0.06, 0]} receiveShadow>
+            <cylinderGeometry args={[2, 2.05, 0.16, 48]} />
+            <meshStandardMaterial color="#b9b7b2" roughness={0.9} />
           </mesh>
-          <WindTurbine wind={11} rotationY={0.3} scale={1.4} noFoundation position={[0, 0.9, 0]} />
+          <TurbineModel wind={9} rotationY={0.05} />
+          <group position={[-20, 0, -44]}>
+            <TurbineModel wind={9} rotationY={0.05} />
+          </group>
         </Selectable>
-        <Tree position={[-6, 0, 9]} />
-        <Tree position={[-16, 0, -4]} scale={1.2} />
-        <Tree position={[-9, 0, -8]} />
+        <Selectable kind="offshore" active={kind === 'offshore'} onPick={setKind} ringRadius={2.2} position={[21, 0, -7]}>
+          <mesh position={[0, 0.5, 0]} castShadow>
+            <cylinderGeometry args={[1.05, 1.05, 2, 32]} />
+            <meshStandardMaterial color="#f5b90c" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 1.52, 0]} castShadow>
+            <cylinderGeometry args={[1.15, 1.15, 0.12, 32]} />
+            <meshStandardMaterial color="#d99c00" roughness={0.5} />
+          </mesh>
+          <TurbineModel wind={11} rotationY={0.55} scale={1.4} noFoundation position={[0, 1.4, 0]} />
+        </Selectable>
       </Scene3D>
 
       <div className="flex flex-wrap gap-2">
