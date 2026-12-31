@@ -407,6 +407,41 @@ button.meet-card:not(.is-open) .meet-arrow { animation: meet-ring 2.4s ease-in-o
   .meet-person, .is-talking .meet-person, .meet-arrow, button.meet-card:not(.is-open) .meet-arrow, .meet-horn { animation: none; }
 }
 
+/* ---------- Matching game (4.6) ---------- */
+.match-panel {
+  position: relative; margin-top: 28px; padding: 42px 0.7rem 0.8rem;
+  border: 2px solid #1fa2ff; border-radius: 0 26px 26px 26px;
+  background: linear-gradient(#051c5c, #03113f); box-shadow: 0 0 18px rgba(31, 162, 255, 0.25);
+}
+.match-panel.is-green { border-top-color: #35d98a; border-left-color: #35c9c0; }
+.match-tab { position: absolute; top: -29px; left: -2px; width: 270px; height: 62px; }
+.match-title { position: absolute; top: -18px; left: 22px; display: flex; align-items: center; gap: 0.7rem; font-size: 1.35rem; font-weight: 800; color: #fff; }
+.match-title svg { width: 1.6rem; height: 1.6rem; }
+.match-row {
+  display: flex; width: 100%; align-items: center; gap: 0.9rem; padding: 2px 0.8rem 2px 2px; text-align: left;
+  border: 1.5px solid #1766d6; border-radius: 26px; color: #fff; background: linear-gradient(#063289, #04226a);
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.match-pic { width: 8.6rem; aspect-ratio: 2.1; flex: none; border-radius: 18% / 37%; }
+.match-pic.is-drop { overflow: visible; }
+.match-badge { display: grid; flex: none; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #0b52dc; color: #fff; }
+.match-badge svg { width: 1.2rem; height: 1.2rem; }
+.match-row:not(:disabled) { cursor: pointer; }
+.match-row:not(:disabled):hover { transform: translateY(-2px); border-color: #5cc4ff; box-shadow: 0 0 14px rgba(47, 155, 255, 0.5); }
+.match-row.is-picked { border-color: #ffc928; box-shadow: 0 0 0 3px #ffc928, 0 0 18px rgba(255, 201, 40, 0.5); }
+.match-row.is-picked .match-badge { background: #ffc928; color: #10204a; }
+.match-row.is-open { border-color: #ffd766; }
+.match-row.is-open .match-badge { animation: match-nudge 1.1s ease-in-out infinite; }
+.match-row.is-done { border-color: #2ef2a0; background: linear-gradient(#075a45, #053a3a); }
+.match-row.is-done .match-badge { background: #16a34a; }
+@keyframes match-nudge { 50% { transform: translateX(5px); } }
+@media (max-width: 480px) {
+  .match-pic { width: 6.4rem; }
+  .match-row { gap: 0.6rem; padding-right: 0.5rem; }
+  .match-badge { width: 1.9rem; height: 1.9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .match-row.is-open .match-badge { animation: none; } }
+
 /* ---------- Print: back to plain light colours for reports and certificates ---------- */
 @media print {
   :root {
