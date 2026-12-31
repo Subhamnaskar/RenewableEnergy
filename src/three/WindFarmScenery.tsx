@@ -84,7 +84,7 @@ export function sway(wind: number, t: number, seed: number) {
   return 0.1 * s * s + (reduced ? 0 : Math.sin(t * (1.2 + wind * 0.16) + seed * 1.7) * 0.055 * s)
 }
 
-type Kind = 'farm-tree-a' | 'farm-tree-b' | 'farm-rock' | 'farm-bush'
+export type Kind = 'farm-tree-a' | 'farm-tree-b' | 'farm-rock' | 'farm-bush'
   | 'coast-tree'
   | 'coast-rock'
   | 'meadow-pine'
@@ -98,7 +98,7 @@ export interface Thing {
   h: number
 }
 /** width / height of each cut-out */
-const SHAPE: Record<Kind, number> = {
+export const SHAPE: Record<Kind, number> = {
   'farm-tree-a': 486 / 540,
   'farm-tree-b': 456 / 522,
   'farm-rock': 258 / 126,
