@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
 import type { Level } from '../data/types'
-import Scene3D, { Ground, Tree } from '../three/Scene3D'
-import WindTurbine, { powerShare, TURBINE_PARTS, type TurbinePart } from '../three/WindTurbine'
+import Scene3D, { Ground } from '../three/Scene3D'
+import WindFarmScenery, { hillY } from '../three/WindFarmScenery'
+import TurbineModel from '../three/TurbineModel'
+import { powerShare, TURBINE_PARTS, type TurbinePart } from '../three/WindTurbine'
 
 const RATED_MW = 2
 
@@ -71,10 +73,15 @@ export default function Turbine3D({ level }: InteractiveProps) {
   return (
     <div className="space-y-4">
       <Scene3D
-        camera={[15, 11, 21]}
-        target={[0, 8, 0]}
-        minDistance={8}
+        camera={[0, 4.6, 27]}
+        target={[0, 6, 0]}
+        blueSky
+        sun={[13, 17, 10]}
+        shadowSize={32}
+        minDistance={6}
         maxDistance={40}
+        maxPolar={1.63}
+        minPolar={0.95}
         labels={TURBINE_PARTS.map((p, k) => ({
           id: `t-${p}`,
           text: String(k + 1),
@@ -84,12 +91,13 @@ export default function Turbine3D({ level }: InteractiveProps) {
           onClick: () => pick(p),
         }))}
       >
-        <Ground size={80} />
-        <WindTurbine wind={wind} active={active} onPick={pick} labels xray={xray} rotationY={0.5} />
-        <WindTurbine wind={wind} position={[-14, 0, -16]} scale={0.8} rotationY={0.5} />
-        <WindTurbine wind={wind} position={[12, 0, -20]} scale={0.8} rotationY={0.5} />
-        <Tree position={[5, 0, 4]} />
-        <Tree position={[-5, 0, 6]} scale={1.2} />
+        <ambientLight intensity={0.7} />
+        <Suspense fallback={<Ground size={80} color="#5fbf6a" />}>
+          <WindFarmScenery />
+        </Suspense>
+        <TurbineModel wind={wind} active={active} onPick={pick} labels xray={xray} rotationY={-0.25} />
+        <TurbineModel wind={wind} position={[-4.4, hillY(-4.4, -27), -27]} scale={0.85} rotationY={-0.25} />
+        <TurbineModel wind={wind} position={[17.6, hillY(17.6, -11), -11]} scale={0.9} rotationY={-0.25} />
       </Scene3D>
 
       <div className="card p-5">

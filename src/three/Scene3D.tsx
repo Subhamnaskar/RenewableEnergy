@@ -12,7 +12,7 @@ export function webglAvailable() {
   }
 }
 
-class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+export class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
@@ -90,9 +90,17 @@ interface Props {
   autoRotate?: boolean
   minDistance?: number
   maxDistance?: number
+  /** Lowest the camera may go, as an angle from straight up. */
+  maxPolar?: number
+  /** Highest the camera may go; 0 is straight above. */
+  minPolar?: number
+  /** Half the width of the area that gets shadows. */
+  shadowSize?: number
   /** Sun direction for the sky and default light. Pass null to supply your own lights and sky. */
   sun?: [number, number, number] | null
   background?: string
+  /** Plain blue sky, so white things stand out. */
+  blueSky?: boolean
   hint?: boolean
   labels?: SceneLabel[]
 }
@@ -107,8 +115,12 @@ export default function Scene3D({
   autoRotate = false,
   minDistance = 5,
   maxDistance = 45,
+  maxPolar = Math.PI / 2.05,
+  minPolar = 0,
+  shadowSize = 20,
   sun = [10, 14, 8],
   background,
+  blueSky = false,
   hint = true,
   labels = [],
 }: Props) {
@@ -126,22 +138,22 @@ export default function Scene3D({
             <span className="live-dot" /> 3D · Live
           </span>
         </div>
-        <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: camera, fov: 45 }} style={background ? { background } : undefined}>
+        <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: camera, fov: 45 }} style={blueSky ? { background: 'linear-gradient(#1f7fd6, #7cc0f2 45%, #d6eefc 70%)' } : background ? { background } : undefined}>
           <AnchorCtx.Provider value={anchors}>
             <Suspense fallback={null}>
               {sun && (
                 <>
-                  <Sky sunPosition={sun} turbidity={6} rayleigh={1.2} />
+                  {!blueSky && <Sky sunPosition={sun} turbidity={6} rayleigh={1.2} />}
                   <hemisphereLight args={['#dff1ff', '#7fd09a', 0.9]} />
                   <directionalLight
                     position={sun}
                     intensity={2.2}
                     castShadow
                     shadow-mapSize={[2048, 2048]}
-                    shadow-camera-left={-20}
-                    shadow-camera-right={20}
-                    shadow-camera-top={20}
-                    shadow-camera-bottom={-20}
+                    shadow-camera-left={-shadowSize}
+                    shadow-camera-right={shadowSize}
+                    shadow-camera-top={shadowSize}
+                    shadow-camera-bottom={-shadowSize}
                   />
                 </>
               )}
@@ -154,7 +166,8 @@ export default function Scene3D({
             enablePan={false}
             minDistance={minDistance}
             maxDistance={maxDistance}
-            maxPolarAngle={Math.PI / 2.05}
+            maxPolarAngle={maxPolar}
+            minPolarAngle={minPolar}
             autoRotate={autoRotate}
             autoRotateSpeed={0.6}
             makeDefault
