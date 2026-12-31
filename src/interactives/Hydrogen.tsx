@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { InteractiveProps } from '../pages/LessonPage'
 import { Dots, useStillIfAsked } from './motion'
 
@@ -15,6 +15,68 @@ const USES = [
   { emoji: '🏭', name: 'Refineries', text: 'Cleaning up oil refining.' },
 ]
 
+const RED = 'M446 552 H692 Q706 552 706 538 V332 Q706 318 720 318 H808 Q822 318 822 332 V336'
+const BLACK = 'M462 486 H634 Q648 486 648 472 V290 Q648 276 662 276 H1166 Q1180 276 1180 290 V334'
+const BLACK_BACK = 'M1180 334 V290 Q1180 276 1166 276 H662 Q648 276 648 290 V472 Q648 486 634 486 H462'
+const PIPE = 'M1243 446 V428 Q1243 415 1256 415 H1424'
+
+/** Name tag drawn over the painted one; cx, cy is its middle. */
+function Tag({ cx, cy, w, h, fill, line, size, children }: { cx: number; cy: number; w: number; h: number; fill: string; line: string; size: number; children: ReactNode }) {
+  return (
+    <g>
+      <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={h * 0.36} fill={fill} stroke={line} strokeWidth="3" />
+      <text x={cx} y={cy} fontSize={size} fontWeight="800" fill="#fff" textAnchor="middle" dominantBaseline="central">{children}</text>
+    </g>
+  )
+}
+
+/** A wire with a dark edge and a shine along it. */
+function Wire({ d, colour, edge, shine }: { d: string; colour: string; edge: string; shine: string }) {
+  return (
+    <g fill="none">
+      <path d={d} stroke={edge} strokeWidth="18" />
+      <path d={d} stroke={colour} strokeWidth="13" />
+      <path d={d} stroke={shine} strokeWidth="3.5" />
+    </g>
+  )
+}
+
+/** Electricity: lightning badges travelling along a wire. */
+function Bolts({ path, n, dur }: { path: string; n: number; dur: number }) {
+  return (
+    <>
+      {Array.from({ length: n }, (_, k) => {
+        const time = { dur: `${dur}s`, begin: `${(-k * dur) / n}s`, repeatCount: 'indefinite' }
+        return (
+          <g key={k}>
+            <circle r="13" fill="#ffa814" stroke="#ffd766" strokeWidth="2" />
+            <path d="M3 -10 L-7 2 H-1 L-3 10 L7 -2 H1 Z" fill="#fff" />
+            <animateMotion path={path} {...time} />
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.04;0.96;1" {...time} />
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** One bubble rising from the foot of a rod to the top of the water. */
+function Bubble({ x, r, dur, late, ring, fill }: { x: number; r: number; dur: number; late: number; ring: string; fill: string }) {
+  const time = { dur: `${dur}s`, begin: `${-late}s`, repeatCount: 'indefinite' }
+  return (
+    <g opacity="0">
+      <circle r={r} fill={fill} stroke={ring} strokeWidth="3.5" />
+      <circle cx={-r * 0.3} cy={-r * 0.35} r={r * 0.28} fill="#fff" />
+      <animateMotion path={`M${x} 618 q9 -20 0 -40 t0 -40 t0 -40 t0 -34`} {...time} />
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.92;1" {...time} />
+    </g>
+  )
+}
+
+/** Where bubbles start: beside the red rod (oxygen) and beside the black rod (hydrogen). */
+const O2_X = [872, 906, 856, 930, 782, 888, 918]
+const H2_X = [1132, 1098, 1222, 1146, 1072, 1114, 1240, 1084, 1138, 1058, 1212, 1104, 1124, 1090]
+
 export default function Hydrogen({ level }: InteractiveProps) {
   const [sun, setSun] = useState(80)
   const [h2, setH2] = useState(0)
@@ -28,66 +90,87 @@ export default function Hydrogen({ level }: InteractiveProps) {
   const bubbles = Math.round(sun / 15)
   const on = sun >= 10
   const pace = 5 - sun / 33
-  const empty = 164 * (1 - Math.min(100, h2) / 100)
+  /** Top of the hydrogen in the tank: 664 is empty, 346 is full. */
+  const gasTop = 664 - 318 * (Math.min(100, h2) / 100)
+  const [big] = useState(() => window.innerWidth < 640)
   const svg = useStillIfAsked()
 
   return (
     <div className="space-y-4">
-      <div className="card p-4">
-        <svg ref={svg} viewBox="789 472 727 225" className="block w-full rounded-xl" role="img" aria-label="A solar panel powers an electrolyser that splits water into hydrogen and oxygen">
+      <div className="card overflow-hidden p-0">
+        <svg ref={svg} viewBox="28 242 1617 468" className="block w-full" role="img" aria-label={`A solar panel ${on ? 'powers' : 'without enough sunshine cannot power'} an electrolyser that splits water into oxygen at the red rod and hydrogen at the black rod; the hydrogen goes through a pipe into a tank`}>
           <defs>
-            <radialGradient id="h2-sun"><stop offset="0.4" stopColor="#ffd84a" stopOpacity="0.8" /><stop offset="1" stopColor="#ffc02e" stopOpacity="0" /></radialGradient>
-            <clipPath id="h2-tank"><rect x="1430" y="518" width="58" height="164" rx="29" /></clipPath>
+            <radialGradient id="h2-sun"><stop offset="0.45" stopColor="#ffe46b" stopOpacity="0.95" /><stop offset="1" stopColor="#fff3b0" stopOpacity="0" /></radialGradient>
+            <linearGradient id="h2-gas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8df0b0" /><stop offset="1" stopColor="#35c96f" /></linearGradient>
+            <clipPath id="h2-tank"><path d="M1427 385 Q1427 345 1467 345 H1537 Q1577 345 1577 385 V640 Q1577 661 1553 661 H1451 Q1427 661 1427 640 Z" /></clipPath>
+            <clipPath id="h2-water"><path d="M752 440 H804 V480 H752 Z M840 440 H1162 V480 H840 Z M1198 440 H1274 V480 H1198 Z" /></clipPath>
           </defs>
-          <image href="/ui/hydrogen.webp" x="789" y="472" width="727" height="225" />
-          <g opacity={sun / 100}>
-            <circle cx="874" cy="525" r="66" fill="url(#h2-sun)">
-              <animate attributeName="r" values="58;76;58" dur="3s" repeatCount="indefinite" />
+          <image href="/ui/hydrogen-plant.webp" x="28" y="242" width="1617" height="468" />
+
+          {/* the sun: rays turn; it fades and a cloud comes when the slider goes down */}
+          <g>
+            <circle cx="235" cy="345" r="125" fill="url(#h2-sun)" opacity={sun / 100}>
+              <animate attributeName="r" values="112;132;112" dur="3s" repeatCount="indefinite" />
             </circle>
-            {on && [[850, 566, 838, 640], [880, 568, 880, 640], [905, 560, 930, 630]].map(([a, b, c, d]) => (
-              <Dots key={a} path={`M${a} ${b} L${c} ${d}`} n={3} dur={1.8} r={4} fill="#fff" stroke="#ff9d00" />
+            <g fill="#ffc21a" opacity={sun / 100}>
+              {Array.from({ length: 20 }, (_, k) => (
+                <path key={k} d="M228 266 L235 242 L242 266 Z" transform={`rotate(${k * 18} 235 345)`} />
+              ))}
+              <animateTransform attributeName="transform" type="rotate" from="0 235 345" to="360 235 345" dur="40s" repeatCount="indefinite" />
+            </g>
+            <image href="/ui/hydrogen-sun.webp" x="160" y="270" width="150" height="150" style={{ filter: `saturate(${0.3 + sun / 140})` }} />
+          </g>
+          <g style={{ opacity: Math.max(0, 1 - sun / 45), transform: `translateX(${-sun * 2}px)`, transition: 'opacity 0.4s, transform 0.4s' }}>
+            {[[70, 318, 270], [130, 292, 270], [100, 330, 300], [100, 330, 300], [125, 312, 250]].map(([x, y, w], k) => (
+              <image key={k} href="/ui/hydrogen-cloud.webp" x={x} y={y} width={w} height={w * 0.367} />
             ))}
           </g>
+          <rect x="28" y="242" width="1617" height="468" fill="#0a2348" opacity={0.28 * (1 - sun / 100)} pointerEvents="none" />
+          {on && [[185, 418, 150, 545], [215, 424, 200, 540], [250, 424, 262, 540], [285, 416, 335, 535]].map(([a, b, c, d]) => (
+            <Dots key={a} path={`M${a} ${b} L${c} ${d}`} n={3} dur={pace * 0.7} r={6} fill="#fff3b0" stroke="#ff9d00" />
+          ))}
 
           {/* wires: the red one feeds the oxygen rod, the black one comes back from the hydrogen rod */}
-          <g fill="none" strokeWidth="6" strokeLinejoin="round">
-            <path d="M980 597 H1064 V492 H1327 V520" stroke="#1f2937" />
-            <path d="M969 630 H1095 V508 H1161 V520" stroke="#e11d1d" />
-          </g>
+          <Wire d={BLACK} colour="#262f3b" edge="#0c1118" shine="#56637a" />
+          <Wire d={RED} colour="#e3141b" edge="#8f060b" shine="#ff6a63" />
           {on && (
             <g key={sun}>
-              <Dots path="M969 630 H1095 V508 H1161 V520" n={7} dur={pace} r={3.5} fill="#ffe27a" />
-              <Dots path="M1327 520 V492 H1064 V597 H980" n={9} dur={pace * 1.4} r={3.5} fill="#ffe27a" />
+              <Bolts path={RED} n={5} dur={pace * 1.5} />
+              <Bolts path={BLACK_BACK} n={8} dur={pace * 2.4} />
             </g>
           )}
 
-          {/* bubbles: twice as many H2 as O2 */}
-          {Array.from({ length: bubbles }).map((_, k) => (
-            <g key={k} fill="#fff" fillOpacity="0.85" strokeWidth="2">
-              {[{ x: 1184 + (k % 3) * 13, c: '#e11d1d', t: 2.4 + (k % 4) * 0.3, b: k * 0.55 }, { x: 1266 + (k % 4) * 12, c: '#0f9d58', t: 1.9 + (k % 3) * 0.3, b: k * 0.45 }, { x: 1272 + ((k + 2) % 4) * 11, c: '#0f9d58', t: 2.1 + (k % 3) * 0.3, b: k * 0.45 + 0.25 }].map((q, j) => (
-                <circle key={j} cx={q.x} r={5 + ((k + j) % 2)} stroke={q.c}>
-                  <animate attributeName="cy" values="656;582" dur={`${q.t}s`} begin={`${-q.b}s`} repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0;1;1;0" dur={`${q.t}s`} begin={`${-q.b}s`} repeatCount="indefinite" />
-                </circle>
-              ))}
-            </g>
+          {/* the top of the water rocks */}
+          <g clipPath="url(#h2-water)" fill="none" stroke="#fff" strokeLinecap="round">
+            {[{ y: 459, w: 3, o: 0.75, d: 5, by: 80 }, { y: 465, w: 5, o: 0.3, d: 7, by: -80 }].map((q) => (
+              <path key={q.y} d={`M660 ${q.y} q20 -7 40 0 ${'t40 0 '.repeat(17)}`} strokeWidth={q.w} opacity={q.o}>
+                <animateTransform attributeName="transform" type="translate" from="0 0" to={`${q.by} 0`} dur={`${q.d}s`} repeatCount="indefinite" />
+              </path>
+            ))}
+          </g>
+
+          {/* bubbles: twice as many hydrogen as oxygen, all rising at the same speed so the count stays 2 to 1 */}
+          {on && O2_X.slice(0, bubbles).map((x, k) => (
+            <Bubble key={x} x={x} r={9 + (k % 3) * 2} dur={3} late={((k * 0.618) % 1) * 3} ring="#e5141b" fill="#ffecec" />
+          ))}
+          {on && H2_X.slice(0, bubbles * 2).map((x, k) => (
+            <Bubble key={x} x={x} r={8 + (k % 3) * 2} dur={3} late={((k * 0.618 + 0.3) % 1) * 3} ring="#fff" fill="#4cc4ff" />
           ))}
 
           {/* hydrogen pipe and the tank filling up */}
-          <path d="M1350 566 V554 H1430" fill="none" stroke="#0b6b36" strokeWidth="8" strokeLinejoin="round" />
-          <path d="M1350 566 V554 H1430" fill="none" stroke="#4fd67f" strokeWidth="4" strokeLinejoin="round" />
-          {on && <Dots path="M1350 566 V554 H1430" n={4} dur={1.8} r={3.5} fill="#fff" stroke="#0f9d58" />}
-          <rect x="1428" y="518" width="62" height={empty} fill="#eafaf0" opacity="0.88" clipPath="url(#h2-tank)" />
-
-          <rect x="1133" y="673" width="228" height="22" rx="7" fill="#dfeefa" />
-          <g fontWeight="800" fill="#141414" textAnchor="middle" fontSize="17">
-            <text x="1246" y="558">Water (H₂O)</text>
-            <text x="1168" y="690">O₂ side</text>
-            <text x="1326" y="690">H₂ side</text>
-            <text x="1459" y="505">H₂ tank</text>
+          {on && <g key={`p${sun}`}><Dots path={PIPE} n={6} dur={pace * 0.9} r={7} fill="#e9fff2" stroke="#0b7a3a" /></g>}
+          <g clipPath="url(#h2-tank)" style={{ mixBlendMode: 'multiply' }}>
+            <rect x="1427" y={gasTop} width="150" height={664 - gasTop} fill="url(#h2-gas)" opacity="0.75" style={{ transition: 'y 0.2s linear, height 0.2s linear' }} />
           </g>
+
+          <Tag cx={243} cy={586} w={big ? 336 : 242} h={big ? 66 : 56} fill="#0b1f45" line="#5d8fd0" size={big ? 40 : 29}>⚡ Solar Power</Tag>
+          <Tag cx={999} cy={406} w={big ? 300 : 240} h={big ? 66 : 57} fill="#0a3585" line="#4fc3ff" size={big ? 46 : 34}>Water (H₂O)</Tag>
+          <Tag cx={858} cy={665} w={big ? 200 : 158} h={big ? 66 : 58} fill="#d40a12" line="#ffd9d9" size={big ? 44 : 32}>O₂ side</Tag>
+          <Tag cx={1173} cy={665} w={big ? 200 : 152} h={big ? 66 : 58} fill="#0a3585" line="#b9e2ff" size={big ? 44 : 32}>H₂ side</Tag>
+          <Tag cx={1505} cy={287} w={big ? 214 : 166} h={big ? 66 : 54} fill="#0b6b1c" line="#bff5c4" size={big ? 44 : 32}>H₂ Tank</Tag>
         </svg>
-        <label className="mt-2 block">
+        <div className="p-4">
+        <label className="block">
           <span className="font-bold">☀️ Sunshine on the panel: {sun}%</span>
           <input type="range" min={0} max={100} value={sun} onChange={(e) => setSun(Number(e.target.value))} className="w-full accent-sun-500" />
         </label>
@@ -95,6 +178,7 @@ export default function Hydrogen({ level }: InteractiveProps) {
           Hydrogen made: <strong>{h2.toFixed(1)} units</strong>
           {level !== 'junior' && <span className="text-sm text-muted"> · Notice: two hydrogen bubbles for every oxygen bubble (2H₂O → 2H₂ + O₂)</span>}
         </p>
+        </div>
       </div>
 
       <div className="card p-5">
